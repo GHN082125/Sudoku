@@ -214,3 +214,133 @@ function board = examplePuzzle()
     ];
 
 end
+
+function testCandidateMatrix(testCase)
+
+    board = examplePuzzle();
+
+    candidates = buildCandidateMatrix(board);
+
+    verifySize(testCase, candidates, [9, 9, 9]);
+
+    verifyTrue(testCase, candidates(1, 3, 1));
+    verifyTrue(testCase, candidates(1, 3, 2));
+    verifyTrue(testCase, candidates(1, 3, 4));
+
+    verifyEqual(testCase, nnz(candidates(1, 3, :)), 3);
+    verifyEqual(testCase, nnz(candidates(1, 1, :)), 0);
+
+end
+
+
+function testNakedSingle(testCase)
+
+    candidates = buildCandidateMatrix(examplePuzzle());
+
+    [row, col, digit] = findNakedSingle(candidates);
+
+    verifyEqual(testCase, row, 5);
+    verifyEqual(testCase, col, 5);
+    verifyEqual(testCase, digit, 5);
+
+end
+
+
+function testNoNakedSingle(testCase)
+
+    candidates = true(9, 9, 9);
+
+    [row, col, digit] = findNakedSingle(candidates);
+
+    verifyEqual(testCase, [row, col, digit], [0, 0, 0]);
+
+end
+
+
+function testHiddenSingleRow(testCase)
+
+    candidates = true(9, 9, 9);
+
+    candidates(1, :, 7) = false;
+    candidates(1, 4, 7) = true;
+
+    [row, col, digit, unit] = findHiddenSingle(candidates);
+
+    verifyEqual(testCase, [row, col, digit], [1, 4, 7]);
+    verifyEqual(testCase, unit, 'row');
+
+end
+
+
+function testHiddenSingleColumn(testCase)
+
+    candidates = true(9, 9, 9);
+
+    candidates(:, 5, 3) = false;
+    candidates(8, 5, 3) = true;
+
+    [row, col, digit, unit] = findHiddenSingle(candidates);
+
+    verifyEqual(testCase, [row, col, digit], [8, 5, 3]);
+    verifyEqual(testCase, unit, 'column');
+
+end
+
+
+function testHiddenSingleBox(testCase)
+
+    candidates = true(9, 9, 9);
+
+    candidates(4:6, 4:6, 9) = false;
+    candidates(5, 6, 9) = true;
+
+    [row, col, digit, unit] = findHiddenSingle(candidates);
+
+    verifyEqual(testCase, [row, col, digit], [5, 6, 9]);
+    verifyEqual(testCase, unit, 'box');
+
+end
+
+
+function testNoHiddenSingle(testCase)
+
+    candidates = true(9, 9, 9);
+
+    [row, col, digit, unit] = findHiddenSingle(candidates);
+
+    verifyEqual(testCase, [row, col, digit], [0, 0, 0]);
+    verifyEmpty(testCase, unit);
+
+end
+
+
+function testSolveWithSingles(testCase)
+
+    board = examplePuzzle();
+
+    [result, solved, stats] = solveWithSingles(board);
+
+    [solution, success] = solveSudoku(board);
+
+    verifyTrue(testCase, success);
+    verifyTrue(testCase, solved);
+    verifyEqual(testCase, result, solution);
+
+    verifyEqual(testCase, stats.nakedSingles, 51);
+    verifyEqual(testCase, stats.hiddenSingles, 0);
+
+end
+
+
+function testSinglesStalledBoard(testCase)
+
+    board = zeros(9, 9);
+
+    [result, solved, stats] = solveWithSingles(board);
+
+    verifyFalse(testCase, solved);
+    verifyEqual(testCase, result, board);
+    verifyEqual(testCase, stats.nakedSingles, 0);
+    verifyEqual(testCase, stats.hiddenSingles, 0);
+
+end
