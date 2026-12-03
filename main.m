@@ -1,0 +1,3 @@
+function main()
+    mainMenu();
+end
