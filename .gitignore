@@ -10,3 +10,6 @@ matlab.mat
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Sudoku player save data
+saveData.mat
