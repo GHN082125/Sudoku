@@ -267,3 +267,95 @@ function board = hardExample()
     ];
 
 end
+
+function testHiddenPair(testCase)
+
+    candidates = true(9, 9, 9);
+
+    candidates(2, :, [3, 8]) = false;
+    candidates(2, [1, 6], [3, 8]) = true;
+
+    expected = candidates;
+
+    expected(2, [1, 6], [1, 2, 4, 5, 6, 7, 9]) = false;
+
+    [result, removed] = applyHiddenPair(candidates);
+
+    verifyEqual(testCase, removed, 14);
+    verifyEqual(testCase, result, expected);
+
+end
+
+
+function testInvalidHiddenPair(testCase)
+
+    candidates = true(9, 9, 9);
+
+    candidates(2, :, [3, 8]) = false;
+    candidates(2, [1, 6], [3, 8]) = true;
+
+    % Introduce an additional position for digit 8
+    candidates(2, 7, 8) = true;
+
+    [result, removed] = applyHiddenPair(candidates);
+
+    verifyEqual(testCase, removed, 0);
+    verifyEqual(testCase, result, candidates);
+
+end
+
+
+function testRowXWing(testCase)
+
+    candidates = true(9, 9, 9);
+
+    candidates([2, 7], :, 5) = false;
+    candidates([2, 7], [3, 8], 5) = true;
+
+    expected = candidates;
+
+    expected([1, 3, 4, 5, 6, 8, 9], [3, 8], 5) = false;
+
+    [result, removed] = applyXWing(candidates);
+
+    verifyEqual(testCase, removed, 14);
+    verifyEqual(testCase, result, expected);
+
+end
+
+
+function testColumnXWing(testCase)
+
+    candidates = true(9, 9, 9);
+
+    candidates(:, [2, 7], 5) = false;
+    candidates([3, 8], [2, 7], 5) = true;
+
+    expected = candidates;
+
+    expected([3, 8], [1, 3, 4, 5, 6, 8, 9], 5) = false;
+
+    [result, removed] = applyXWing(candidates);
+
+    verifyEqual(testCase, removed, 14);
+    verifyEqual(testCase, result, expected);
+
+end
+
+
+function testInvalidXWing(testCase)
+
+    candidates = true(9, 9, 9);
+
+    candidates([2, 7], :, 5) = false;
+    candidates([2, 7], [3, 8], 5) = true;
+
+    % Introduce an additional candidate position
+    candidates(7, 9, 5) = true;
+
+    [result, removed] = applyXWing(candidates);
+
+    verifyEqual(testCase, removed, 0);
+    verifyEqual(testCase, result, candidates);
+
+end
