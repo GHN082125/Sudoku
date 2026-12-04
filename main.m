@@ -1,10 +1,16 @@
 function main()
 %MAIN Launch the Sudoku application.
 
-    % Initialize the random number generator
+    % Determine the project root directory
+    projectRoot = fileparts(mfilename('fullpath'));
+
+    % Add all source directories to the MATLAB search path
+    addpath(genpath(fullfile(projectRoot, 'src')));
+
+    % Initialise random number generation
     rng('shuffle');
 
-    % Open the main menu
+    % Launch the main menu
     mainMenu();
 
 end

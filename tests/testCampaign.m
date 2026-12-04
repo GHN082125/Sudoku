@@ -113,9 +113,11 @@ end
 
 function testCampaignSize(testCase)
 
-    projectFolder = fileparts(mfilename('fullpath'));
+    % Locate the project root directory
+    projectFolder = getProjectRoot();
 
-    filePath = fullfile(projectFolder, 'puzzles.csv');
+    % Locate the campaign database
+    filePath = fullfile(projectFolder, 'data', 'puzzles.csv');
 
     options = detectImportOptions(filePath);
 

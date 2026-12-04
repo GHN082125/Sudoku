@@ -60,10 +60,11 @@ function exportCampaign(campaign)
     % Create the campaign table
     campaignTable = table(Level, Difficulty, Puzzle, Solution);
 
-    % Save the CSV beside the source files
-    projectFolder = fileparts(mfilename('fullpath'));
+    % Locate the project root directory
+    projectFolder = getProjectRoot();
 
-    outputFile = fullfile(projectFolder, 'puzzles.csv');
+    % Define the campaign output file
+    outputFile = fullfile(projectFolder, 'data', 'puzzles.csv');
 
     % Prevent accidental replacement of the campaign
     if isfile(outputFile)

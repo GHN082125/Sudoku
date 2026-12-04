@@ -14,10 +14,11 @@ function [puzzle, solution, difficulty] = loadPuzzle(level)
         {'scalar', 'real', 'finite', 'integer', ...
          '>=', 1, '<=', 20});
 
-    % Locate the campaign database
-    projectFolder = fileparts(mfilename('fullpath'));
+    % Locate the project root directory
+    projectFolder = getProjectRoot();
 
-    filePath = fullfile(projectFolder, 'puzzles.csv');
+    % Locate the campaign database
+    filePath = fullfile(projectFolder, 'data', 'puzzles.csv');
 
     % Verify that the database exists
     if ~isfile(filePath)
