@@ -1,0 +1,441 @@
+function panel = gameScreen(window, menuPanel, level)
+%GAMESCREEN Create the interactive Sudoku gameplay screen.
+%
+%   Inputs:
+%       window    - Main application window
+%       menuPanel - Main menu panel
+%       level     - Current campaign level
+%
+%   Output:
+%       panel     - Gameplay panel
+
+    % Load the application theme
+    theme = getTheme();
+
+    % Initialise the current level
+    state = createGameState(level);
+
+    % Create the gameplay panel
+    panel = uipanel( ...
+        'Parent', window, ...
+        'Units', 'normalized', ...
+        'Position', [0 0 1 1], ...
+        'BackgroundColor', theme.background, ...
+        'BorderType', 'none');
+
+    % Create the application title
+    titleLabel = uicontrol( ...
+        'Parent', panel, ...
+        'Style', 'text', ...
+        'Units', 'pixels', ...
+        'String', 'Sudoku', ...
+        'FontName', theme.fontName, ...
+        'FontSize', 26, ...
+        'FontWeight', 'bold', ...
+        'HorizontalAlignment', 'left', ...
+        'BackgroundColor', theme.background, ...
+        'ForegroundColor', theme.text);
+
+    % Create the level label
+    levelLabel = uicontrol( ...
+        'Parent', panel, ...
+        'Style', 'text', ...
+        'Units', 'pixels', ...
+        'String', sprintf('Level %d / 20', state.level), ...
+        'FontName', theme.fontName, ...
+        'FontSize', 15, ...
+        'FontWeight', 'bold', ...
+        'HorizontalAlignment', 'left', ...
+        'BackgroundColor', theme.background, ...
+        'ForegroundColor', theme.text);
+
+    % Create the difficulty label
+    difficultyLabel = uicontrol( ...
+        'Parent', panel, ...
+        'Style', 'text', ...
+        'Units', 'pixels', ...
+        'String', state.difficulty, ...
+        'FontName', theme.fontName, ...
+        'FontSize', 14, ...
+        'HorizontalAlignment', 'left', ...
+        'BackgroundColor', theme.background, ...
+        'ForegroundColor', theme.primary);
+
+    % Create the mistake counter
+    mistakeLabel = uicontrol( ...
+        'Parent', panel, ...
+        'Style', 'text', ...
+        'Units', 'pixels', ...
+        'FontName', theme.fontName, ...
+        'FontSize', 14, ...
+        'FontWeight', 'bold', ...
+        'HorizontalAlignment', 'right', ...
+        'BackgroundColor', theme.background, ...
+        'ForegroundColor', theme.text);
+
+    % Create the main menu button
+    menuButton = uicontrol( ...
+        'Parent', panel, ...
+        'Style', 'pushbutton', ...
+        'Units', 'pixels', ...
+        'String', 'Main Menu', ...
+        'FontName', theme.fontName, ...
+        'FontSize', 12, ...
+        'BackgroundColor', theme.surface, ...
+        'ForegroundColor', theme.text, ...
+        'Callback', @returnToMenu);
+
+    % Create the board container
+    boardPanel = uipanel( ...
+        'Parent', panel, ...
+        'Units', 'pixels', ...
+        'BackgroundColor', theme.background, ...
+        'BorderType', 'none');
+
+    % Create the graphical Sudoku board
+    view = createBoardView(boardPanel, theme);
+
+    view.axes.Position = [0.01 0.01 0.98 0.98];
+
+    % Register cell selection callbacks
+    for row = 1:9
+
+        for col = 1:9
+
+            view.cells(row, col).ButtonDownFcn = ...
+                @(~, ~) selectCell(row, col);
+
+        end
+
+    end
+
+    % Create the number buttons
+    numberButtons = gobjects(1, 9);
+
+    for digit = 1:9
+
+        numberButtons(digit) = uicontrol( ...
+            'Parent', panel, ...
+            'Style', 'pushbutton', ...
+            'Units', 'pixels', ...
+            'String', num2str(digit), ...
+            'FontName', theme.fontName, ...
+            'FontSize', 20, ...
+            'FontWeight', 'bold', ...
+            'BackgroundColor', theme.surface, ...
+            'ForegroundColor', theme.primary, ...
+            'Callback', @(~, ~) inputDigit(digit));
+
+    end
+
+    % Create the erase button
+    eraseButton = uicontrol( ...
+        'Parent', panel, ...
+        'Style', 'pushbutton', ...
+        'Units', 'pixels', ...
+        'String', 'Erase', ...
+        'FontName', theme.fontName, ...
+        'FontSize', 13, ...
+        'BackgroundColor', theme.surface, ...
+        'ForegroundColor', theme.text, ...
+        'Callback', @(~, ~) inputDigit(0));
+
+    % Create the feedback bar
+    feedbackLabel = uicontrol( ...
+        'Parent', panel, ...
+        'Style', 'text', ...
+        'Units', 'pixels', ...
+        'String', 'Select an empty cell and enter a digit.', ...
+        'FontName', theme.fontName, ...
+        'FontSize', 13, ...
+        'HorizontalAlignment', 'center', ...
+        'BackgroundColor', theme.background, ...
+        'ForegroundColor', theme.secondaryText);
+
+    % Register the resize callback
+    panel.SizeChangedFcn = @updateLayout;
+
+    % Initialise the interface
+    updateLayout([], []);
+    refreshScreen();
+
+
+    % Handle cell selection
+    function selectCell(row, col)
+
+        if state.isGameOver || state.isCompleted || ...
+                state.isRevealing || state.isRevealed
+
+            return;
+
+        end
+
+        state.selectedRow = row;
+        state.selectedCol = col;
+
+        renderBoard(view, state, theme);
+
+    end
+
+
+    % Handle player input
+    function inputDigit(digit)
+
+        row = state.selectedRow;
+        col = state.selectedCol;
+
+        [state, message] = enterDigit( ...
+            state, row, col, digit);
+
+        feedbackLabel.String = message;
+
+        if state.isGameOver
+
+            feedbackLabel.ForegroundColor = theme.error;
+
+        elseif state.isCompleted
+
+            feedbackLabel.ForegroundColor = theme.success;
+
+        elseif state.fixedCells(row, col)
+
+            feedbackLabel.ForegroundColor = theme.warning;
+
+        elseif digit == 0 || state.notesMode
+
+            feedbackLabel.ForegroundColor = theme.secondaryText;
+
+        elseif digit ~= state.solution(row, col)
+
+            feedbackLabel.ForegroundColor = theme.error;
+
+        else
+
+            feedbackLabel.ForegroundColor = theme.success;
+
+        end
+
+        refreshScreen();
+
+    end
+
+
+    % Refresh gameplay information
+    function refreshScreen()
+
+        renderBoard(view, state, theme);
+
+        mistakeLabel.String = sprintf( ...
+            'Mistakes: %d / %d', ...
+            state.mistakes, state.maxMistakes);
+
+        % Update mistake counter colour
+        if state.mistakes == 0
+
+            mistakeLabel.ForegroundColor = theme.text;
+
+        elseif state.mistakes == 1
+
+            mistakeLabel.ForegroundColor = theme.warning;
+
+        else
+
+            mistakeLabel.ForegroundColor = theme.error;
+
+        end
+
+        % Prevent input after victory or defeat
+        if state.isGameOver || state.isCompleted || ...
+                state.isRevealing || state.isRevealed
+
+            set(numberButtons, 'Enable', 'off');
+
+            eraseButton.Enable = 'off';
+
+        else
+
+            set(numberButtons, 'Enable', 'on');
+
+            eraseButton.Enable = 'on';
+
+        end
+
+    end
+
+
+    % Return to the main menu
+    function returnToMenu(~, ~)
+
+        if ~state.isGameOver && ~state.isCompleted
+
+            choice = questdlg( ...
+                'Your current campaign progress will be lost.', ...
+                'Return to Main Menu', ...
+                'Leave', 'Cancel', 'Cancel');
+
+            if ~strcmp(choice, 'Leave')
+
+                return;
+
+            end
+
+        end
+
+        if ~isempty(menuPanel) && isgraphics(menuPanel)
+
+            delete(panel);
+
+            menuPanel.Visible = 'on';
+
+        else
+
+            close(window);
+
+        end
+
+    end
+
+
+    % Update the responsive interface layout
+    function updateLayout(~, ~)
+
+        position = getpixelposition(panel);
+
+        width = position(3);
+        height = position(4);
+
+        margin = 24;
+        gap = 12;
+
+        % Position the header
+        titleLabel.Position = [ ...
+            margin, height - 65, ...
+            max(1, width - 180), 50];
+
+        menuButton.Position = [ ...
+            width - margin - 120, ...
+            height - 60, 120, 38];
+
+        levelLabel.Position = [ ...
+            margin, height - 105, 130, 30];
+
+        difficultyLabel.Position = [ ...
+            margin + 135, height - 105, 100, 30];
+
+        mistakeLabel.Position = [ ...
+            width - margin - 180, ...
+            height - 105, 180, 30];
+
+        % Position the feedback bar
+        feedbackLabel.Position = [ ...
+            margin, 12, ...
+            max(1, width - 2 * margin), 34];
+
+        % Choose the appropriate layout
+        if width >= 850
+
+            % Landscape layout
+            controlsWidth = 216;
+
+            availableWidth = ...
+                width - 2 * margin - controlsWidth - 32;
+
+            availableHeight = height - 175;
+
+            boardSize = max(1, ...
+                floor(min(availableWidth, availableHeight)));
+
+            totalWidth = boardSize + 32 + controlsWidth;
+
+            boardX = floor((width - totalWidth) / 2);
+
+            boardY = 52 + ...
+                floor((availableHeight - boardSize) / 2);
+
+            boardPanel.Position = [ ...
+                boardX, boardY, boardSize, boardSize];
+
+            % Position the number pad
+            controlsX = boardX + boardSize + 32;
+
+            buttonSize = (controlsWidth - 2 * gap) / 3;
+
+            controlsHeight = ...
+                3 * buttonSize + 3 * gap + 45;
+
+            controlsTop = boardY + ...
+                boardSize / 2 + controlsHeight / 2;
+
+            for digit = 1:9
+
+                buttonRow = floor((digit - 1) / 3);
+                buttonCol = mod(digit - 1, 3);
+
+                x = controlsX + ...
+                    buttonCol * (buttonSize + gap);
+
+                y = controlsTop - buttonSize - ...
+                    buttonRow * (buttonSize + gap);
+
+                numberButtons(digit).Position = [ ...
+                    x, y, buttonSize, buttonSize];
+
+                numberButtons(digit).FontSize = 20;
+
+            end
+
+            eraseButton.Position = [ ...
+                controlsX, controlsTop - controlsHeight, ...
+                controlsWidth, 45];
+
+        else
+
+            % Portrait layout
+            availableWidth = width - 2 * margin;
+
+            availableHeight = height - 295;
+
+            boardSize = max(1, ...
+                floor(min(availableWidth, availableHeight)));
+
+            boardX = floor((width - boardSize) / 2);
+
+            boardY = 175 + ...
+                floor((availableHeight - boardSize) / 2);
+
+            boardPanel.Position = [ ...
+                boardX, boardY, boardSize, boardSize];
+
+            % Position controls below the board
+            controlsWidth = min(540, availableWidth);
+
+            controlsX = floor((width - controlsWidth) / 2);
+
+            smallGap = 6;
+
+            buttonWidth = max(1, ...
+                (controlsWidth - 8 * smallGap) / 9);
+
+            for digit = 1:9
+
+                x = controlsX + ...
+                    (digit - 1) * (buttonWidth + smallGap);
+
+                numberButtons(digit).Position = [ ...
+                    x, 110, buttonWidth, 48];
+
+                numberButtons(digit).FontSize = 16;
+
+            end
+
+            eraseButton.Position = [ ...
+                controlsX, 56, max(1, controlsWidth), 42];
+
+        end
+
+        % Scale board digits
+        resizeBoard(view);
+
+    end
+
+end
