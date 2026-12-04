@@ -359,3 +359,28 @@ function testInvalidXWing(testCase)
     verifyEqual(testCase, result, candidates);
 
 end
+
+
+function testExtremePuzzles(testCase)
+
+    puzzles = extremeCandidates();
+
+    for i = 1:numel(puzzles)
+
+        board = decodeBoard(puzzles{i});
+
+        [difficulty, stats] = evaluateDifficulty(board);
+
+        [result, solved] = solveLogically(board);
+
+        verifyTrue(testCase, solved);
+
+        verifyEqual(testCase, difficulty, 'Extreme');
+
+        verifyGreaterThan(testCase, stats.xWings, 0);
+
+        verifyEqual(testCase, result, solveSudoku(board));
+
+    end
+
+end
