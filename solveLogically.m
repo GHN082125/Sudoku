@@ -15,6 +15,8 @@ function [board, solved, stats] = solveLogically(board)
     stats.pointing = 0;
     stats.claiming = 0;
     stats.nakedPairs = 0;
+    stats.hiddenPairs = 0;
+    stats.xWings = 0;
     stats.eliminations = 0;
     stats.status = 'stalled';
 
@@ -88,6 +90,34 @@ function [board, solved, stats] = solveLogically(board)
         if removed > 0
 
             stats.nakedPairs = stats.nakedPairs + 1;
+
+            stats.eliminations = ...
+                stats.eliminations + removed;
+
+            continue;
+
+        end
+
+        % Attempt a Hidden Pair
+        [candidates, removed] = applyHiddenPair(candidates);
+
+        if removed > 0
+
+            stats.hiddenPairs = stats.hiddenPairs + 1;
+
+            stats.eliminations = ...
+                stats.eliminations + removed;
+
+            continue;
+
+        end
+
+        % Attempt an X-Wing
+        [candidates, removed] = applyXWing(candidates);
+
+        if removed > 0
+
+            stats.xWings = stats.xWings + 1;
 
             stats.eliminations = ...
                 stats.eliminations + removed;
