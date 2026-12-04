@@ -1,25 +1,101 @@
-function state = createGameState(level)
-%CREATEGAMESTATE Initialise the game state for a campaign level.
+function state = createGameState(level, previousPuzzle)
+%CREATEGAMESTATE Initialise a new Sudoku game level.
 %
-%   Input:
-%       level - Campaign level between 1 and 20
+%   Inputs:
+%       level          - Current campaign level
+%       previousPuzzle - Optional puzzle to exclude when retrying
 %
 %   Output:
-%       state - Structure containing the current game state
+%       state          - Initialised game state
+
+    % Allow normal level creation without a previous puzzle
+    if nargin < 2
+
+        previousPuzzle = [];
+
+    end
 
     % Generate a puzzle for the requested level
     [puzzle, solution, difficulty, source] = generateLevel(level);
+
+    % Prevent repetition of the previous puzzle
+    if isequal(puzzle, previousPuzzle)
+
+        % Identify campaign levels with the same difficulty
+        firstLevel = 5 * floor((level - 1) / 5) + 1;
+
+        availableLevels = firstLevel:firstLevel + 4;
+
+        % Search the available levels in random order
+        availableLevels = availableLevels(randperm(5));
+
+        for candidateLevel = availableLevels
+
+            [candidate, candidateSolution, candidateDifficulty] = ...
+                loadPuzzle(candidateLevel);
+
+            if ~isequal(candidate, previousPuzzle) && ...
+                    strcmp(candidateDifficulty, difficulty)
+
+                puzzle = candidate;
+                solution = candidateSolution;
+
+                source = 'Campaign';
+
+                break;
+
+            end
+
+        end
+
+        % Ensure that the replacement succeeded
+        if isequal(puzzle, previousPuzzle)
+
+            error('Sudoku:RepeatedPuzzle', ...
+                'Unable to obtain a different puzzle.');
+
+        end
+
+    end
 
     % Store campaign information
     state.level = level;
     state.difficulty = difficulty;
     state.source = source;
 
-    % Store the original puzzle and its solution
+    % Store Sudoku boards
     state.initialBoard = puzzle;
+    state.board = puzzle;
     state.solution = solution;
 
-    % Initialise the playable board
-    state = restartLevel(state);
+    % Protect original clues
+    state.fixedCells = puzzle ~= 0;
+
+    % Initialise pencil marks
+    state.notes = false(9, 9, 9);
+    state.notesMode = false;
+
+    % Select the first editable cell
+    [row, col] = find(puzzle == 0, 1);
+
+    if isempty(row)
+
+        error('Sudoku:InvalidPuzzle', ...
+            'The puzzle contains no editable cells.');
+
+    end
+
+    state.selectedRow = row;
+    state.selectedCol = col;
+
+    % Initialise mistake limits
+    state.mistakes = 0;
+    state.maxMistakes = 3;
+
+    % Initialise gameplay status
+    state.isCompleted = false;
+    state.isGameOver = false;
+    state.isRevealing = false;
+    state.isRevealed = false;
 
 end

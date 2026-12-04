@@ -31,11 +31,13 @@ function testInitialState(testCase)
     verifyFalse(testCase, any(state.notes(:)));
 
     verifyEqual(testCase, state.mistakes, 0);
+    verifyEqual(testCase, state.maxMistakes, 3);
 
     verifyFalse(testCase, state.notesMode);
     verifyFalse(testCase, state.isCompleted);
+    verifyFalse(testCase, state.isGameOver);
+    verifyFalse(testCase, state.isRevealing);
     verifyFalse(testCase, state.isRevealed);
-    verifyFalse(testCase, state.isSolving);
 
 end
 
@@ -361,16 +363,128 @@ function testCompletedBoardProtection(testCase)
 
 end
 
-
-function testSolverProtection(testCase)
+function testTwoMistakesAllowed(testCase)
 
     state = testCase.TestData.initialState;
 
-    state.isSolving = true;
+    [row, col] = find(state.board == 0, 1);
+
+    wrongDigits = setdiff(1:9, state.solution(row, col));
+
+    for i = 1:2
+
+        [state, ~] = enterDigit( ...
+            state, row, col, wrongDigits(i));
+
+    end
+
+    verifyEqual(testCase, state.mistakes, 2);
+    verifyFalse(testCase, state.isGameOver);
+
+end
+
+
+function testThreeMistakesCauseGameOver(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state = simulateGameOver(state);
+
+    verifyEqual(testCase, state.mistakes, 3);
+
+    verifyTrue(testCase, state.isGameOver);
+    verifyFalse(testCase, state.isCompleted);
+    verifyFalse(testCase, state.isRevealed);
+    verifyFalse(testCase, state.isRevealing);
+
+end
+
+
+function testGameOverPreservesBoard(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state = simulateGameOver(state);
+
+    [incorrectCells, ~] = checkBoard(state);
+
+    verifyTrue(testCase, any(incorrectCells(:)));
+
+    verifyFalse(testCase, ...
+        isequal(state.board, state.solution));
+
+end
+
+
+function testGameOverBlocksInput(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state = simulateGameOver(state);
+
+    originalState = state;
 
     [row, col] = find(~state.fixedCells, 1);
 
+    [state, ~] = enterDigit(state, row, col, 5);
+
+    verifyEqual(testCase, state, originalState);
+
+    [state, ~] = enterDigit(state, row, col, 0);
+
+    verifyEqual(testCase, state, originalState);
+
+end
+
+
+function testMistakeCounterLimit(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state = simulateGameOver(state);
+
+    [row, col] = find(~state.fixedCells, 1);
+
+    for digit = 1:9
+
+        [state, ~] = enterDigit(state, row, col, digit);
+
+    end
+
+    verifyEqual(testCase, state.mistakes, 3);
+
+end
+
+
+function testPencilMarksDoNotCountAsMistakes(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state.notesMode = true;
+
+    [row, col] = find(state.board == 0, 1);
+
+    for digit = 1:9
+
+        [state, ~] = enterDigit(state, row, col, digit);
+
+    end
+
+    verifyEqual(testCase, state.mistakes, 0);
+    verifyFalse(testCase, state.isGameOver);
+
+end
+
+
+function testRevealProtection(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state.isRevealing = true;
+
     originalState = state;
+
+    [row, col] = find(~state.fixedCells, 1);
 
     [state, ~] = enterDigit(state, row, col, 5);
 
@@ -383,51 +497,134 @@ function testRevealedBoardProtection(testCase)
 
     state = testCase.TestData.initialState;
 
-    state.board = state.solution;
+    state = simulateGameOver(state);
+
     state.isRevealed = true;
 
-    [row, col] = find(~state.fixedCells, 1);
-
     originalState = state;
+
+    [row, col] = find(~state.fixedCells, 1);
 
     [state, ~] = enterDigit(state, row, col, 0);
 
     verifyEqual(testCase, state, originalState);
+
     verifyFalse(testCase, state.isCompleted);
 
 end
 
 
-function testRestartLevel(testCase)
+function testRetryLevel(testCase)
 
-    initialState = testCase.TestData.initialState;
+    state = testCase.TestData.initialState;
 
-    state = initialState;
+    state = simulateGameOver(state);
 
-    state.board = state.solution;
-    state.mistakes = 5;
-    state.notesMode = true;
-    state.notes(1, 1, 3) = true;
-    state.isCompleted = true;
+    state.isRevealed = true;
 
-    state = restartLevel(state);
+    newState = retryLevel(state);
 
-    verifyEqual(testCase, state, initialState);
+    % Preserve level and difficulty
+    verifyEqual(testCase, newState.level, state.level);
+
+    verifyEqual(testCase, ...
+        newState.difficulty, state.difficulty);
+
+    % Require a different puzzle
+    verifyFalse(testCase, ...
+        isequal(newState.initialBoard, state.initialBoard));
+
+    % Verify the new puzzle
+    verifyTrue(testCase, isValidBoard(newState.board));
+
+    verifyEqual(testCase, ...
+        countSolutions(newState.board), 1);
+
+    verifyEqual(testCase, ...
+        solveSudoku(newState.board), newState.solution);
+
+    % Verify reset gameplay information
+    verifyEqual(testCase, newState.mistakes, 0);
+    verifyEqual(testCase, newState.maxMistakes, 3);
+
+    verifyFalse(testCase, newState.notesMode);
+    verifyFalse(testCase, any(newState.notes(:)));
+
+    verifyFalse(testCase, newState.isCompleted);
+    verifyFalse(testCase, newState.isGameOver);
+    verifyFalse(testCase, newState.isRevealing);
+    verifyFalse(testCase, newState.isRevealed);
 
 end
 
 
-function testRestartRevealedLevel(testCase)
+function testRetryBeforeGameOver(testCase)
 
-    initialState = testCase.TestData.initialState;
+    state = testCase.TestData.initialState;
 
-    state = initialState;
+    verifyError(testCase, ...
+        @() retryLevel(state), ...
+        'Sudoku:RetryUnavailable');
+
+end
+
+
+function testRetryDuringReveal(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state = simulateGameOver(state);
+
+    state.isRevealing = true;
+
+    verifyError(testCase, ...
+        @() retryLevel(state), ...
+        'Sudoku:RevealInProgress');
+
+end
+
+
+function testVictoryAfterTwoMistakes(testCase)
+
+    state = testCase.TestData.initialState;
+
+    [row, col] = find(~state.fixedCells, 1);
 
     state.board = state.solution;
-    state.isRevealed = true;
+    state.board(row, col) = 0;
 
-    state = restartLevel(state);
+    wrongDigits = setdiff(1:9, state.solution(row, col));
 
-    verifyEqual(testCase, state, initialState);
+    for i = 1:2
+
+        [state, ~] = enterDigit( ...
+            state, row, col, wrongDigits(i));
+
+    end
+
+    [state, ~] = enterDigit( ...
+        state, row, col, state.solution(row, col));
+
+    verifyTrue(testCase, state.isCompleted);
+    verifyFalse(testCase, state.isGameOver);
+
+    verifyEqual(testCase, state.mistakes, 2);
+
+end
+
+
+function state = simulateGameOver(state)
+%SIMULATEGAMEOVER Trigger defeat using three incorrect digits.
+
+    [row, col] = find(state.board == 0, 1);
+
+    wrongDigits = setdiff(1:9, state.solution(row, col));
+
+    for i = 1:state.maxMistakes
+
+        [state, ~] = enterDigit( ...
+            state, row, col, wrongDigits(i));
+
+    end
 
 end

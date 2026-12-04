@@ -1,59 +1,73 @@
 function [incorrectCells, message] = checkBoard(state)
-%CHECKBOARD Evaluate the current Sudoku board.
-%
-%   Outputs:
-%       incorrectCells - Logical matrix identifying incorrect entries
-%       message        - Feedback describing the board status
+%CHECKBOARD Evaluate the current Sudoku board and game status.
 
-    % Identify filled cells that differ from the solution
+    % Identify incorrect entries
     incorrectCells = ...
         state.board ~= 0 & state.board ~= state.solution;
 
-    % Count incorrect and empty cells
-    incorrectCount = nnz(incorrectCells);
-    emptyCount = nnz(state.board == 0);
+    % Handle solution revelation
+    if state.isRevealing
 
-    % Handle a revealed solution
+        message = 'Revealing the solution.';
+        return;
+
+    end
+
     if state.isRevealed
 
-        message = 'Solution revealed. Restart to try again.';
+        message = 'Solution revealed. Try again with a new puzzle.';
         return;
 
     end
 
-    % Report incorrect entries
-    if incorrectCount == 1
+    % Handle defeat
+    if state.isGameOver
 
-        message = 'There is 1 incorrect digit.';
-        return;
-
-    elseif incorrectCount > 1
-
-        message = sprintf( ...
-            'There are %d incorrect digits.', incorrectCount);
-
+        message = 'Game over. You have reached the mistake limit.';
         return;
 
     end
 
-    % Check for a completed board
-    if emptyCount == 0
+    % Handle successful completion
+    if state.isCompleted
 
         message = 'Congratulations! Level completed.';
         return;
 
     end
 
+    % Count remaining mistakes
+    remaining = state.maxMistakes - state.mistakes;
+
+    % Report incorrect entries
+    if any(incorrectCells(:))
+
+        if remaining == 1
+
+            message = 'Incorrect digit. One attempt remaining.';
+
+        else
+
+            message = sprintf( ...
+                'Incorrect digits detected. %d attempts remaining.', ...
+                remaining);
+
+        end
+
+        return;
+
+    end
+
     % Report remaining empty cells
+    emptyCount = nnz(state.board == 0);
+
     if emptyCount == 1
 
-        message = 'All entries are correct. 1 cell remaining.';
+        message = 'Only one cell remaining.';
 
     else
 
-        message = sprintf( ...
-            'All entries are correct. %d cells remaining.', ...
-            emptyCount);
+        message = sprintf('%d cells remaining.', emptyCount);
 
     end
 

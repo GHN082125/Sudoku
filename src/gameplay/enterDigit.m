@@ -1,15 +1,8 @@
 function [state, message] = enterDigit(state, row, col, digit)
 %ENTERDIGIT Process player input on the Sudoku board.
 %
-%   Inputs:
-%       state   - Current game state
-%       row     - Selected row between 1 and 9
-%       col     - Selected column between 1 and 9
-%       digit   - Digit between 0 and 9, where 0 clears the cell
-%
-%   Outputs:
-%       state   - Updated game state
-%       message - Feedback describing the action
+%   A level ends when the player completes the puzzle
+%   or reaches the maximum number of mistakes.
 
     % Validate input coordinates and digit
     validateattributes(row, {'numeric'}, ...
@@ -24,26 +17,26 @@ function [state, message] = enterDigit(state, row, col, digit)
         {'scalar', 'real', 'finite', 'integer', ...
          '>=', 0, '<=', 9});
 
-    % Prevent interaction during automatic solving
-    if state.isSolving
+    % Prevent interaction during solution revelation
+    if state.isRevealing
 
-        message = 'The solver is currently running.';
+        message = 'Revealing the solution.';
         return;
 
     end
 
-    % Prevent interaction after revealing the solution
-    if state.isRevealed
+    % Prevent interaction after defeat
+    if state.isGameOver || state.isRevealed
 
-        message = 'Restart the level to play again.';
+        message = 'Game over. Try again to play a new puzzle.';
         return;
 
     end
 
-    % Prevent interaction after completing the level
+    % Prevent interaction after victory
     if state.isCompleted
 
-        message = 'This level has already been completed.';
+        message = 'Level completed.';
         return;
 
     end
@@ -60,7 +53,7 @@ function [state, message] = enterDigit(state, row, col, digit)
 
     end
 
-    % Clear the selected cell and its pencil marks
+    % Clear the selected cell
     if digit == 0
 
         state.board(row, col) = 0;
@@ -98,36 +91,63 @@ function [state, message] = enterDigit(state, row, col, digit)
 
     end
 
-    % Store the previous value
+    % Store the previous digit
     previousDigit = state.board(row, col);
 
     % Enter the new digit
     state.board(row, col) = digit;
 
-    % Remove pencil marks from the selected cell
+    % Clear pencil marks from the selected cell
     state.notes(row, col, :) = false;
 
-    % Check whether the entered digit is correct
+    % Handle an incorrect digit
     if digit ~= state.solution(row, col)
 
+        % Avoid counting repeated identical mistakes
         if previousDigit ~= digit
 
             state.mistakes = state.mistakes + 1;
 
         end
 
-        message = 'Incorrect digit. Try again.';
+        % Check whether the player has lost
+        if state.mistakes >= state.maxMistakes
+
+            state.isGameOver = true;
+            state.notesMode = false;
+
+            message = 'Game over. You have reached the mistake limit.';
+            return;
+
+        end
+
+        % Display remaining attempts
+        remaining = state.maxMistakes - state.mistakes;
+
+        if remaining == 1
+
+            message = 'Incorrect digit. One attempt remaining.';
+
+        else
+
+            message = sprintf( ...
+                'Incorrect digit. %d attempts remaining.', ...
+                remaining);
+
+        end
+
         return;
 
     end
 
-    % Remove obsolete pencil marks from related cells
+    % Remove obsolete pencil marks
     state = removePeerNotes(state, row, col, digit);
 
-    % Check whether the puzzle has been completed
+    % Check for successful completion
     if isequal(state.board, state.solution)
 
         state.isCompleted = true;
+        state.notesMode = false;
 
         message = 'Congratulations! Level completed.';
         return;
