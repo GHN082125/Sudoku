@@ -1,5 +1,11 @@
 function [difficulty, stats] = evaluateDifficulty(board)
 %EVALUATEDIFFICULTY Classify a uniquely solvable Sudoku puzzle.
+%
+%   Easy    - Naked Singles
+%   Medium  - Hidden Singles
+%   Hard    - Locked Candidates or Pairs
+%   Extreme - X-Wing
+%   Unrated - Unsupported solving techniques may be required
 
     % Validate the puzzle
     if ~isValidBoard(board) || ~any(board(:) == 0)
@@ -24,6 +30,10 @@ function [difficulty, stats] = evaluateDifficulty(board)
     if ~solved
 
         difficulty = 'Unrated';
+
+    elseif stats.xWings > 0
+
+        difficulty = 'Extreme';
 
     elseif stats.eliminations > 0
 
