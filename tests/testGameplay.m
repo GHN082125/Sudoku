@@ -26,14 +26,9 @@ function testInitialState(testCase)
     verifyEqual(testCase, ...
         state.fixedCells, state.initialBoard ~= 0);
 
-    verifySize(testCase, state.notes, [9 9 9]);
-
-    verifyFalse(testCase, any(state.notes(:)));
-
     verifyEqual(testCase, state.mistakes, 0);
     verifyEqual(testCase, state.maxMistakes, 3);
 
-    verifyFalse(testCase, state.notesMode);
     verifyFalse(testCase, state.isCompleted);
     verifyFalse(testCase, state.isGameOver);
     verifyFalse(testCase, state.isRevealing);
@@ -160,129 +155,6 @@ function testClearCell(testCase)
     [state, ~] = enterDigit(state, row, col, 0);
 
     verifyEqual(testCase, state.board(row, col), 0);
-
-end
-
-
-function testPencilMarkToggle(testCase)
-
-    state = testCase.TestData.initialState;
-
-    [row, col] = find(state.board == 0, 1);
-
-    state.notesMode = true;
-
-    [state, ~] = enterDigit(state, row, col, 5);
-
-    verifyTrue(testCase, state.notes(row, col, 5));
-    verifyEqual(testCase, state.board(row, col), 0);
-
-    [state, ~] = enterDigit(state, row, col, 5);
-
-    verifyFalse(testCase, state.notes(row, col, 5));
-
-end
-
-
-function testMultiplePencilMarks(testCase)
-
-    state = testCase.TestData.initialState;
-
-    [row, col] = find(state.board == 0, 1);
-
-    state.notesMode = true;
-
-    [state, ~] = enterDigit(state, row, col, 2);
-    [state, ~] = enterDigit(state, row, col, 5);
-    [state, ~] = enterDigit(state, row, col, 8);
-
-    verifyEqual(testCase, nnz(state.notes(row, col, :)), 3);
-
-    verifyTrue(testCase, state.notes(row, col, 2));
-    verifyTrue(testCase, state.notes(row, col, 5));
-    verifyTrue(testCase, state.notes(row, col, 8));
-
-end
-
-
-function testClearPencilMarks(testCase)
-
-    state = testCase.TestData.initialState;
-
-    [row, col] = find(state.board == 0, 1);
-
-    state.notesMode = true;
-
-    [state, ~] = enterDigit(state, row, col, 3);
-    [state, ~] = enterDigit(state, row, col, 7);
-    [state, ~] = enterDigit(state, row, col, 0);
-
-    verifyEqual(testCase, nnz(state.notes(row, col, :)), 0);
-
-end
-
-
-function testPencilMarksOnFilledCell(testCase)
-
-    state = testCase.TestData.initialState;
-
-    [row, col] = find(state.board == 0, 1);
-
-    digit = state.solution(row, col);
-
-    [state, ~] = enterDigit(state, row, col, digit);
-
-    state.notesMode = true;
-
-    [state, ~] = enterDigit(state, row, col, 5);
-
-    verifyFalse(testCase, state.notes(row, col, 5));
-    verifyEqual(testCase, state.board(row, col), digit);
-
-end
-
-
-function testPeerNoteRemoval(testCase)
-
-    state = testCase.TestData.initialState;
-
-    % Populate notes to test the removal boundaries
-    state.notes = true(9, 9, 9);
-
-    state = removePeerNotes(state, 5, 5, 7);
-
-    % Check the same row, column and subgrid
-    verifyFalse(testCase, state.notes(5, 1, 7));
-    verifyFalse(testCase, state.notes(1, 5, 7));
-    verifyFalse(testCase, state.notes(4, 4, 7));
-
-    % Check an unrelated cell
-    verifyTrue(testCase, state.notes(1, 1, 7));
-
-    % Check that other digits remain unchanged
-    verifyTrue(testCase, state.notes(5, 1, 3));
-
-    % Exactly 21 cells, including the selected cell, are affected
-    verifyEqual(testCase, nnz(~state.notes(:, :, 7)), 21);
-
-end
-
-
-function testIncorrectDigitPreservesPeerNotes(testCase)
-
-    state = testCase.TestData.initialState;
-
-    [row, col] = find(state.board == 0, 1);
-
-    wrongDigit = mod(state.solution(row, col), 9) + 1;
-
-    peerCol = mod(col, 9) + 1;
-
-    state.notes(row, peerCol, wrongDigit) = true;
-
-    [state, ~] = enterDigit(state, row, col, wrongDigit);
-
-    verifyTrue(testCase, state.notes(row, peerCol, wrongDigit));
 
 end
 
@@ -456,26 +328,6 @@ function testMistakeCounterLimit(testCase)
 end
 
 
-function testPencilMarksDoNotCountAsMistakes(testCase)
-
-    state = testCase.TestData.initialState;
-
-    state.notesMode = true;
-
-    [row, col] = find(state.board == 0, 1);
-
-    for digit = 1:9
-
-        [state, ~] = enterDigit(state, row, col, digit);
-
-    end
-
-    verifyEqual(testCase, state.mistakes, 0);
-    verifyFalse(testCase, state.isGameOver);
-
-end
-
-
 function testRevealProtection(testCase)
 
     state = testCase.TestData.initialState;
@@ -546,9 +398,6 @@ function testRetryLevel(testCase)
     % Verify reset gameplay information
     verifyEqual(testCase, newState.mistakes, 0);
     verifyEqual(testCase, newState.maxMistakes, 3);
-
-    verifyFalse(testCase, newState.notesMode);
-    verifyFalse(testCase, any(newState.notes(:)));
 
     verifyFalse(testCase, newState.isCompleted);
     verifyFalse(testCase, newState.isGameOver);

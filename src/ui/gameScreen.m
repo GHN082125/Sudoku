@@ -309,7 +309,7 @@ function panel = gameScreen(window, menuPanel, level)
 
             feedbackLabel.ForegroundColor = theme.warning;
 
-        elseif digit == 0 || state.notesMode
+        elseif digit == 0
 
             feedbackLabel.ForegroundColor = theme.secondaryText;
 

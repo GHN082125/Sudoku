@@ -20,7 +20,6 @@ function theme = getTheme()
     theme.fixedDigit = [25 38 63] / 255;
     theme.playerDigit = [23 105 194] / 255;
     theme.incorrectDigit = [198 40 40] / 255;
-    theme.noteDigit = [100 116 139] / 255;
 
     % Cell highlighting
     theme.selectedCell = [184 217 255] / 255;

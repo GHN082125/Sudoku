@@ -57,36 +57,8 @@ function [state, message] = enterDigit(state, row, col, digit)
     if digit == 0
 
         state.board(row, col) = 0;
-        state.notes(row, col, :) = false;
 
         message = 'Cell cleared.';
-        return;
-
-    end
-
-    % Process pencil marks
-    if state.notesMode
-
-        if state.board(row, col) ~= 0
-
-            message = 'Pencil marks require an empty cell.';
-            return;
-
-        end
-
-        state.notes(row, col, digit) = ...
-            ~state.notes(row, col, digit);
-
-        if state.notes(row, col, digit)
-
-            message = 'Pencil mark added.';
-
-        else
-
-            message = 'Pencil mark removed.';
-
-        end
-
         return;
 
     end
@@ -96,9 +68,6 @@ function [state, message] = enterDigit(state, row, col, digit)
 
     % Enter the new digit
     state.board(row, col) = digit;
-
-    % Clear pencil marks from the selected cell
-    state.notes(row, col, :) = false;
 
     % Handle an incorrect digit
     if digit ~= state.solution(row, col)
@@ -114,7 +83,6 @@ function [state, message] = enterDigit(state, row, col, digit)
         if state.mistakes >= state.maxMistakes
 
             state.isGameOver = true;
-            state.notesMode = false;
 
             message = 'Game over. You have reached the mistake limit.';
             return;
@@ -140,14 +108,10 @@ function [state, message] = enterDigit(state, row, col, digit)
 
     end
 
-    % Remove obsolete pencil marks
-    state = removePeerNotes(state, row, col, digit);
-
     % Check for successful completion
     if isequal(state.board, state.solution)
 
         state.isCompleted = true;
-        state.notesMode = false;
 
         message = 'Congratulations! Level completed.';
         return;

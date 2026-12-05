@@ -71,10 +71,6 @@ function state = createGameState(level, previousPuzzle)
     % Protect original clues
     state.fixedCells = puzzle ~= 0;
 
-    % Initialise pencil marks
-    state.notes = false(9, 9, 9);
-    state.notesMode = false;
-
     % Select the first editable cell
     [row, col] = find(puzzle == 0, 1);
 
