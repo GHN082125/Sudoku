@@ -30,8 +30,10 @@ function panel = gameScreen(window, menuPanel, level)
     % Create graphical gameplay components
     controls = createGameControls(panel, theme);
 
-    % Register the Main Menu callback
+    % Register navigation and action callbacks
     controls.menu.Callback = @returnToMenu;
+
+    controls.action.Callback = @handleAction;
 
     % Register cell selection callbacks
     for cellRow = 1:9
@@ -493,115 +495,42 @@ function panel = gameScreen(window, menuPanel, level)
     % Refresh gameplay information
     function refreshScreen()
 
-        % Update the graphical board
         renderBoard(controls.view, state, theme);
 
-        % Update campaign information
-        controls.level.String = sprintf( ...
-            'Level %d / %d', state.level, config.totalLevels);
+        updateGameControls( ...
+            controls, state, theme, config, isGenerating);
 
-        controls.difficulty.String = state.difficulty;
+    end
 
-        % Update the mistake counter
-        controls.mistakes.String = sprintf( ...
-            'Mistakes: %d / %d', ...
-            state.mistakes, state.maxMistakes);
 
-        % Update mistake counter colour
-        if state.mistakes == 0
+    % Handle the context-dependent action button
+    function handleAction(~, ~)
 
-            controls.mistakes.ForegroundColor = theme.text;
+        % Ignore unavailable actions
+        if isGenerating || state.isRevealing || isWindowTooSmall
 
-        elseif state.mistakes == 1
-
-            controls.mistakes.ForegroundColor = theme.warning;
-
-        else
-
-            controls.mistakes.ForegroundColor = theme.error;
+            return;
 
         end
 
-        % Determine whether the board accepts input
-        isLocked = isGenerating || ...
-            state.isGameOver || ...
-            state.isCompleted || ...
-            state.isRevealing || ...
-            state.isRevealed;
+        % Retry a failed level
+        if state.isRevealed
 
-        % Update the number pad
-        if isLocked
+            retryCurrentLevel([], []);
 
-            set(controls.numbers, 'Enable', 'off');
-
-        else
-
-            set(controls.numbers, 'Enable', 'on');
-
-        end
-
-        % Update main menu availability
-        if isGenerating || state.isRevealing
-
-            controls.menu.Enable = 'off';
-
-        else
-
-            controls.menu.Enable = 'on';
-
-        end
-
-        % Configure the primary action button
-        controls.action.FontWeight = 'bold';
-        controls.action.BackgroundColor = theme.primary;
-        controls.action.ForegroundColor = theme.primaryText;
-
-        if isGenerating
-
-            controls.action.String = 'Generating...';
-            controls.action.Enable = 'off';
-
-        elseif state.isRevealing
-
-            controls.action.String = 'Revealing...';
-            controls.action.Enable = 'off';
-
-        elseif state.isRevealed
-
-            controls.action.String = 'Try Again';
-            controls.action.Enable = 'on';
-            controls.action.Callback = @retryCurrentLevel;
-
-        elseif isCampaignCompleted(state)
-
-            controls.action.String = 'Completed';
-            controls.action.Enable = 'off';
-
+        % Advance after successful completion
         elseif state.isCompleted
 
-            controls.action.String = 'Next Level';
-            controls.action.Enable = 'on';
-            controls.action.Callback = @playNextLevel;
+            if ~isCampaignCompleted(state)
 
-        else
-
-            controls.action.String = 'Erase';
-            controls.action.FontWeight = 'normal';
-
-            controls.action.BackgroundColor = theme.surface;
-            controls.action.ForegroundColor = theme.text;
-
-            controls.action.Callback = @(~, ~) inputDigit(0);
-
-            if isLocked
-
-                controls.action.Enable = 'off';
-
-            else
-
-                controls.action.Enable = 'on';
+                playNextLevel([], []);
 
             end
+
+        % Erase the selected cell during gameplay
+        elseif ~state.isGameOver
+
+            inputDigit(0);
 
         end
 
