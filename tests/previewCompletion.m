@@ -1,0 +1,23 @@
+function previewCompletion()
+%PREVIEWCOMPLETION Preview the campaign completion screen.
+
+    % Load the application theme
+    theme = getTheme();
+
+    % Create a standalone preview window
+    window = figure( ...
+        'Name', 'Sudoku - Campaign Completion', ...
+        'NumberTitle', 'off', ...
+        'MenuBar', 'none', ...
+        'ToolBar', 'none', ...
+        'Color', theme.background, ...
+        'Position', [100 100 600 650], ...
+        'Resize', 'on');
+
+    % Centre the preview window
+    movegui(window, 'center');
+
+    % Display the completion screen
+    completionScreen(window, []);
+
+end
