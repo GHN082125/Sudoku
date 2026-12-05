@@ -15,6 +15,9 @@ function panel = gameScreen(window, menuPanel, level)
     % Initialise the current level
     state = createGameState(level);
 
+    % Track puzzle generation
+    isGenerating = false;
+
     % Create the gameplay panel
     panel = uipanel( ...
         'Parent', window, ...
@@ -187,8 +190,8 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
-        % Prevent interruption during solution revelation
-        if state.isRevealing
+        % Prevent interruption during revelation or generation
+        if state.isRevealing || isGenerating
 
             return;
 
@@ -325,6 +328,15 @@ function panel = gameScreen(window, menuPanel, level)
     % Handle player input
     function inputDigit(digit)
 
+        % Prevent interaction while the board is locked
+        if isGenerating || state.isGameOver || ...
+                state.isCompleted || state.isRevealing || ...
+                state.isRevealed
+
+            return;
+
+        end
+
         row = state.selectedRow;
         col = state.selectedCol;
 
@@ -333,6 +345,7 @@ function panel = gameScreen(window, menuPanel, level)
 
         feedbackLabel.String = message;
 
+        % Determine the feedback colour
         if state.isGameOver
 
             feedbackLabel.ForegroundColor = theme.error;
@@ -359,16 +372,110 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
+        % Refresh the graphical interface
         refreshScreen();
+
+        % Handle defeat
+        if state.isGameOver
+
+            handleGameOver();
+
+        end
 
     end
 
 
-    % Refresh gameplay information
+    % Handle defeat and reveal the solution
+    function handleGameOver()
+
+        % Prevent repeated revelation
+        if state.isRevealing || state.isRevealed
+
+            return;
+
+        end
+
+        % Lock gameplay during the revelation
+        state.isRevealing = true;
+
+        refreshScreen();
+
+        drawnow;
+
+        if ~isgraphics(panel)
+
+            return;
+
+        end
+
+        % Prepare the game-over message
+        message = sprintf([ ...
+            'You have reached the limit of %d mistakes.\n\n' ...
+            'Level %d - %s\n\n' ...
+            'The correct solution will now be revealed.'], ...
+            state.maxMistakes, state.level, state.difficulty);
+
+        % Display the game-over dialogue
+        dialogue = msgbox( ...
+            message, ...
+            'Game Over', ...
+            'warn', ...
+            'modal');
+
+        uiwait(dialogue);
+
+        % Stop if the application has closed
+        if ~isgraphics(panel)
+
+            return;
+
+        end
+
+        % Display revelation feedback
+        updateFeedback();
+
+        % Animate the correct solution
+        try
+
+            revealSolution(view, state, theme);
+
+        catch exception
+
+            warning('Sudoku:RevealFailed', ...
+                'Animation failed: %s', exception.message);
+
+        end
+
+        % Stop if the application has closed
+        if ~isgraphics(panel)
+
+            return;
+
+        end
+
+        % Finalise the revealed board
+        state.isRevealing = false;
+        state.isRevealed = true;
+
+        refreshScreen();
+        updateFeedback();
+
+    end
+
+
+        % Refresh gameplay information
     function refreshScreen()
 
+        % Update the graphical board
         renderBoard(view, state, theme);
 
+        % Update campaign information
+        levelLabel.String = sprintf( ...
+            'Level %d / 20', state.level);
+
+        difficultyLabel.String = state.difficulty;
+
+        % Update the mistake counter
         mistakeLabel.String = sprintf( ...
             'Mistakes: %d / %d', ...
             state.mistakes, state.maxMistakes);
@@ -388,27 +495,158 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
-        % Prevent input after victory or defeat
-        if state.isGameOver || state.isCompleted || ...
-                state.isRevealing || state.isRevealed
+        % Determine whether gameplay is available
+        isLocked = isGenerating || ...
+            state.isGameOver || ...
+            state.isCompleted || ...
+            state.isRevealing || ...
+            state.isRevealed;
+
+        % Enable or disable number buttons
+        if isLocked
 
             set(numberButtons, 'Enable', 'off');
-
-            eraseButton.Enable = 'off';
 
         else
 
             set(numberButtons, 'Enable', 'on');
 
+        end
+
+        % Prevent navigation during generation or revelation
+        if isGenerating || state.isRevealing
+
+            menuButton.Enable = 'off';
+
+        else
+
+            menuButton.Enable = 'on';
+
+        end
+
+        % Configure the main action button
+        if isGenerating
+
+            eraseButton.String = 'Generating...';
+            eraseButton.Enable = 'off';
+
+        elseif state.isRevealed
+
+            eraseButton.String = 'Try Again';
             eraseButton.Enable = 'on';
+            eraseButton.FontWeight = 'bold';
+            eraseButton.BackgroundColor = theme.primary;
+            eraseButton.ForegroundColor = theme.primaryText;
+            eraseButton.Callback = @retryCurrentLevel;
+
+        else
+
+            eraseButton.String = 'Erase';
+            eraseButton.FontWeight = 'normal';
+            eraseButton.BackgroundColor = theme.surface;
+            eraseButton.ForegroundColor = theme.text;
+            eraseButton.Callback = @(~, ~) inputDigit(0);
+
+            if isLocked
+
+                eraseButton.Enable = 'off';
+
+            else
+
+                eraseButton.Enable = 'on';
+
+            end
 
         end
 
     end
 
 
+    % Retry the current level with a different puzzle
+    function retryCurrentLevel(~, ~)
+
+        % Verify that retrying is available
+        if isGenerating || ...
+                ~state.isGameOver || ...
+                ~state.isRevealed || ...
+                state.isRevealing
+
+            return;
+
+        end
+
+        % Lock the interface during puzzle generation
+        isGenerating = true;
+
+        window.Pointer = 'watch';
+
+        feedbackLabel.String = 'Generating a new puzzle...';
+        feedbackLabel.ForegroundColor = theme.primary;
+
+        refreshScreen();
+
+        drawnow;
+
+        if ~isgraphics(panel)
+
+            return;
+
+        end
+
+        try
+
+            % Generate a different puzzle at the same level
+            newState = retryLevel(state);
+
+            % Replace the previous game state
+            state = newState;
+
+        catch exception
+
+            if isgraphics(panel)
+
+                isGenerating = false;
+
+                window.Pointer = 'arrow';
+
+                refreshScreen();
+                updateFeedback();
+
+                errordlg(exception.message, ...
+                    'Unable to Generate Puzzle');
+
+            end
+
+            return;
+
+        end
+
+        if ~isgraphics(panel)
+
+            return;
+
+        end
+
+        % Restore the interface
+        isGenerating = false;
+
+        window.Pointer = 'arrow';
+
+        refreshScreen();
+        updateFeedback();
+
+    end
+
+
     % Return to the main menu
     function returnToMenu(~, ~)
+
+        % Prevent navigation during revelation or generation
+        if state.isRevealing || isGenerating
+
+            return;
+
+        end
 
         if ~state.isGameOver && ~state.isCompleted
 
