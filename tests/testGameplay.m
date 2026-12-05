@@ -557,3 +557,22 @@ function testSelectionBlockedAfterGameOver(testCase)
     verifyEqual(testCase, state, originalState);
 
 end
+
+
+function testRetryBeforeReveal(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state = simulateGameOver(state);
+
+    % Confirm defeat without solution revelation
+    verifyTrue(testCase, state.isGameOver);
+    verifyFalse(testCase, state.isRevealing);
+    verifyFalse(testCase, state.isRevealed);
+
+    % Retrying must be rejected
+    verifyError(testCase, ...
+        @() retryLevel(state), ...
+        'Sudoku:RevealRequired');
+
+end

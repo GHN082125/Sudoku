@@ -1,9 +1,10 @@
 function newState = retryLevel(state)
-%RETRYLEVEL Start another puzzle at the current campaign level.
+%RETRYLEVEL Start a different puzzle at the current campaign level.
 %
-%   The new puzzle must differ from the previous puzzle.
+%   Retrying is available only after defeat and completion
+%   of the solution revelation.
 
-    % Only allow retries after losing the level
+    % Require a failed attempt
     if ~state.isGameOver
 
         error('Sudoku:RetryUnavailable', ...
@@ -19,7 +20,16 @@ function newState = retryLevel(state)
 
     end
 
+    % Require completion of solution revelation
+    if ~state.isRevealed
+
+        error('Sudoku:RevealRequired', ...
+            'The solution must be revealed before retrying.');
+
+    end
+
     % Generate a different puzzle at the same level
-    newState = createGameState(state.level, state.initialBoard);
+    newState = createGameState( ...
+        state.level, state.initialBoard);
 
 end
