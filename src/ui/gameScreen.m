@@ -155,10 +155,118 @@ function panel = gameScreen(window, menuPanel, level)
     % Register the resize callback
     panel.SizeChangedFcn = @updateLayout;
 
+    % Preserve the previous keyboard callback
+    previousKeyCallback = window.WindowKeyPressFcn;
+
+    % Register gameplay keyboard controls
+    window.WindowKeyPressFcn = @handleKeyPress;
+
+    % Restore previous controls when leaving gameplay
+    panel.DeleteFcn = @restoreKeyboard;
+
     % Initialise the interface
     updateLayout([], []);
     refreshScreen();
 
+    % Handle keyboard input
+    function handleKeyPress(~, event)
+
+        % Ignore shortcuts involving modifier keys
+        if any(ismember(event.Modifier, ...
+                {'control', 'alt', 'command'}))
+
+            return;
+
+        end
+
+        % Ignore input when the gameplay panel is inactive
+        if ~isgraphics(panel) || strcmp(panel.Visible, 'off')
+
+            return;
+
+        end
+
+        % Prevent interruption during solution revelation
+        if state.isRevealing
+
+            return;
+
+        end
+
+        % Allow the player to return to the main menu
+        if strcmp(event.Key, 'escape')
+
+            returnToMenu([], []);
+            return;
+
+        end
+
+        % Prevent gameplay input after victory or defeat
+        if state.isCompleted || state.isGameOver || ...
+                state.isRevealed
+
+            return;
+
+        end
+
+        % Process keyboard controls
+        switch event.Key
+
+            case {'uparrow', 'w'}
+
+                state = moveSelection(state, -1, 0);
+
+            case {'downarrow', 's'}
+
+                state = moveSelection(state, 1, 0);
+
+            case {'leftarrow', 'a'}
+
+                state = moveSelection(state, 0, -1);
+
+            case {'rightarrow', 'd'}
+
+                state = moveSelection(state, 0, 1);
+
+            case {'backspace', 'delete'}
+
+                inputDigit(0);
+                return;
+
+            otherwise
+
+                % Process digits from the keyboard or number pad
+                character = event.Character;
+
+                if isscalar(character) && ...
+                        character >= '0' && character <= '9'
+
+                    digit = str2double(character);
+
+                    inputDigit(digit);
+
+                end
+
+                return;
+
+        end
+
+        % Refresh the board after navigation
+        renderBoard(view, state, theme);
+
+    end
+
+
+    % Restore keyboard controls when leaving gameplay
+    function restoreKeyboard(~, ~)
+
+        if isgraphics(window)
+
+            window.WindowKeyPressFcn = previousKeyCallback;
+
+        end
+
+    end
 
     % Handle cell selection
     function selectCell(row, col)

@@ -628,3 +628,83 @@ function state = simulateGameOver(state)
     end
 
 end
+
+
+function testSelectionMovement(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state.selectedRow = 5;
+    state.selectedCol = 5;
+
+    state = moveSelection(state, -1, 0);
+
+    verifyEqual(testCase, state.selectedRow, 4);
+    verifyEqual(testCase, state.selectedCol, 5);
+
+    state = moveSelection(state, 0, 1);
+
+    verifyEqual(testCase, state.selectedRow, 4);
+    verifyEqual(testCase, state.selectedCol, 6);
+
+    state = moveSelection(state, 1, 0);
+
+    verifyEqual(testCase, state.selectedRow, 5);
+    verifyEqual(testCase, state.selectedCol, 6);
+
+    state = moveSelection(state, 0, -1);
+
+    verifyEqual(testCase, state.selectedRow, 5);
+    verifyEqual(testCase, state.selectedCol, 5);
+
+end
+
+
+function testUpperSelectionBoundaries(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state.selectedRow = 1;
+    state.selectedCol = 1;
+
+    state = moveSelection(state, -1, 0);
+    state = moveSelection(state, 0, -1);
+
+    verifyEqual(testCase, state.selectedRow, 1);
+    verifyEqual(testCase, state.selectedCol, 1);
+
+end
+
+
+function testLowerSelectionBoundaries(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state.selectedRow = 9;
+    state.selectedCol = 9;
+
+    state = moveSelection(state, 1, 0);
+    state = moveSelection(state, 0, 1);
+
+    verifyEqual(testCase, state.selectedRow, 9);
+    verifyEqual(testCase, state.selectedCol, 9);
+
+end
+
+
+function testSelectionBlockedAfterGameOver(testCase)
+
+    state = testCase.TestData.initialState;
+
+    state.selectedRow = 5;
+    state.selectedCol = 5;
+
+    state.isGameOver = true;
+
+    originalState = state;
+
+    state = moveSelection(state, 1, 0);
+
+    verifyEqual(testCase, state, originalState);
+
+end
