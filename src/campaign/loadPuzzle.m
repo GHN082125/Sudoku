@@ -2,17 +2,20 @@ function [puzzle, solution, difficulty] = loadPuzzle(level)
 %LOADPUZZLE Load a Sudoku puzzle from the campaign database.
 %
 %   Input:
-%       level      - Campaign level between 1 and 20
+%       level      - Requested campaign level
 %
 %   Outputs:
 %       puzzle     - Initial Sudoku board
 %       solution   - Completed Sudoku board
 %       difficulty - Difficulty classification
 
+    % Load the game configuration
+    config = getGameConfig();
+
     % Validate the requested level
     validateattributes(level, {'numeric'}, ...
         {'scalar', 'real', 'finite', 'integer', ...
-         '>=', 1, '<=', 20});
+         '>=', 1, '<=', config.totalLevels});
 
     % Locate the project root directory
     projectFolder = getProjectRoot();

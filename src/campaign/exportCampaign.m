@@ -1,22 +1,27 @@
 function exportCampaign(campaign)
 %EXPORTCAMPAIGN Export the ordered Sudoku campaign to CSV.
 
-    difficulties = {'Easy', 'Medium', 'Hard', 'Extreme'};
+    % Load the game configuration
+    config = getGameConfig();
+
+    difficulties = config.difficulties;
+    totalLevels = config.totalLevels;
 
     % Verify the total number of levels
-    if numel(campaign) ~= 20
+    if numel(campaign) ~= totalLevels
 
         error('Sudoku:IncompleteCampaign', ...
-            'The campaign must contain exactly 20 puzzles.');
+            'The campaign must contain exactly %d puzzles.', ...
+            totalLevels);
 
     end
 
     % Prepare the output columns
-    Level = (1:20).';
+    Level = (1:totalLevels).';
 
-    Difficulty = strings(20, 1);
-    Puzzle = strings(20, 1);
-    Solution = strings(20, 1);
+    Difficulty = strings(totalLevels, 1);
+    Puzzle = strings(totalLevels, 1);
+    Solution = strings(totalLevels, 1);
 
     currentLevel = 1;
 
@@ -29,10 +34,11 @@ function exportCampaign(campaign)
         group = campaign(indices);
 
         % Verify the number of puzzles in this group
-        if numel(group) ~= 5
+        if numel(group) ~= config.levelsPerDifficulty
 
             error('Sudoku:InvalidCampaign', ...
-                'Each difficulty must contain exactly five puzzles.');
+                'Each difficulty must contain exactly %d puzzles.', ...
+                config.levelsPerDifficulty);
 
         end
 
@@ -43,7 +49,8 @@ function exportCampaign(campaign)
 
         for j = 1:numel(group)
 
-            Difficulty(currentLevel) = string(group(j).difficulty);
+            Difficulty(currentLevel) = ...
+                string(group(j).difficulty);
 
             Puzzle(currentLevel) = ...
                 string(encodeBoard(group(j).puzzle));
@@ -60,11 +67,9 @@ function exportCampaign(campaign)
     % Create the campaign table
     campaignTable = table(Level, Difficulty, Puzzle, Solution);
 
-    % Locate the project root directory
-    projectFolder = getProjectRoot();
-
-    % Define the campaign output file
-    outputFile = fullfile(projectFolder, 'data', 'puzzles.csv');
+    % Locate the campaign output file
+    outputFile = fullfile( ...
+        getProjectRoot(), 'data', 'puzzles.csv');
 
     % Prevent accidental replacement of the campaign
     if isfile(outputFile)

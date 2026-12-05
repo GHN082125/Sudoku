@@ -1,5 +1,5 @@
 function campaign = generateCampaign(maxAttempts, useReferences)
-%GENERATECAMPAIGN Collect puzzles for the 20-level Sudoku campaign.
+%GENERATECAMPAIGN Collect puzzles for the Sudoku campaign.
 %
 %   generateCampaign(100, false)
 %       Generate all puzzles through the MATLAB generator.
@@ -21,8 +21,12 @@ function campaign = generateCampaign(maxAttempts, useReferences)
     validateattributes(maxAttempts, {'numeric'}, ...
         {'scalar', 'integer', 'nonnegative', 'finite'});
 
-    % Define the campaign difficulty structure
-    difficulties = {'Easy', 'Medium', 'Hard', 'Extreme'};
+    % Load campaign configuration
+    config = getGameConfig();
+
+    difficulties = config.difficulties;
+    levelsPerDifficulty = config.levelsPerDifficulty;
+    totalLevels = config.totalLevels;
 
     levelsPerDifficulty = 5;
 
@@ -150,10 +154,11 @@ function campaign = generateCampaign(maxAttempts, useReferences)
 
     end
 
-    fprintf('Total levels: %d/20\n', numel(campaign));
+    fprintf('Total levels: %d/%d\n', ...
+        numel(campaign), totalLevels);
     fprintf('Generation attempts: %d\n', totalAttempts);
 
-    if numel(campaign) == 20
+    if numel(campaign) == totalLevels
         disp('All campaign puzzles have been collected.');
     else
         disp('Run generateCampaign again to continue.');
@@ -214,8 +219,8 @@ function campaign = generateCampaign(maxAttempts, useReferences)
 
         campaign(end + 1) = entry;
 
-        fprintf('Accepted %s puzzle. Total: %d/20\n', ...
-            difficulty, numel(campaign));
+        fprintf('Accepted %s puzzle. Total: %d/%d\n', ...
+            difficulty, numel(campaign), totalLevels);
 
         saveCheckpoint();
 
