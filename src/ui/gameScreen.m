@@ -392,6 +392,7 @@ function panel = gameScreen(window, menuPanel, level)
     % Handle successful level completion
     function handleLevelCompletion()
 
+        % Verify successful completion
         if ~state.isCompleted || state.isGameOver
 
             return;
@@ -410,26 +411,20 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
-        % Handle completion of the entire campaign
+        % Display the final campaign completion screen
         if isCampaignCompleted(state)
 
-            message = sprintf([ ...
-                'Congratulations!\n\n' ...
-                'You have completed all 20 Sudoku levels.']);
+            % Remove the gameplay interface and its callbacks
+            delete(panel);
 
-            dialogue = msgbox( ...
-                message, ...
-                'Campaign Completed', ...
-                'help', ...
-                'modal');
-
-            uiwait(dialogue);
+            % Display the congratulations screen
+            completionScreen(window, menuPanel);
 
             return;
 
         end
 
-        % Prepare the level completion message
+        % Prepare the ordinary level completion message
         message = sprintf([ ...
             'Level %d completed!\n\n' ...
             'Difficulty: %s\n' ...
@@ -440,7 +435,7 @@ function panel = gameScreen(window, menuPanel, level)
             state.mistakes, ...
             state.maxMistakes);
 
-        % Display the completion dialogue
+        % Display the level completion dialogue
         dialogue = msgbox( ...
             message, ...
             'Level Completed', ...
@@ -614,9 +609,8 @@ function panel = gameScreen(window, menuPanel, level)
 
         elseif isCampaignCompleted(state)
 
-            eraseButton.String = 'Main Menu';
-            eraseButton.Enable = 'on';
-            eraseButton.Callback = @returnToMenu;
+            eraseButton.String = 'Completed';
+            eraseButton.Enable = 'off';
 
         elseif state.isCompleted
 
