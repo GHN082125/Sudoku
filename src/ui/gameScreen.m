@@ -167,6 +167,7 @@ function panel = gameScreen(window, menuPanel, level)
     % Initialise the interface
     updateLayout([], []);
     refreshScreen();
+    updateFeedback();
 
     % Handle keyboard input
     function handleKeyPress(~, event)
@@ -254,6 +255,8 @@ function panel = gameScreen(window, menuPanel, level)
         % Refresh the board after navigation
         renderBoard(view, state, theme);
 
+        updateFeedback();
+
     end
 
 
@@ -263,6 +266,37 @@ function panel = gameScreen(window, menuPanel, level)
         if isgraphics(window)
 
             window.WindowKeyPressFcn = previousKeyCallback;
+
+        end
+
+    end
+
+    % Update general board feedback
+    function updateFeedback()
+
+        [incorrectCells, message] = checkBoard(state);
+
+        feedbackLabel.String = message;
+
+        if state.isRevealing || state.isRevealed
+
+            feedbackLabel.ForegroundColor = theme.primary;
+
+        elseif state.isGameOver
+
+            feedbackLabel.ForegroundColor = theme.error;
+
+        elseif state.isCompleted
+
+            feedbackLabel.ForegroundColor = theme.success;
+
+        elseif any(incorrectCells(:))
+
+            feedbackLabel.ForegroundColor = theme.error;
+
+        else
+
+            feedbackLabel.ForegroundColor = theme.secondaryText;
 
         end
 
@@ -282,6 +316,8 @@ function panel = gameScreen(window, menuPanel, level)
         state.selectedCol = col;
 
         renderBoard(view, state, theme);
+
+        updateFeedback();
 
     end
 

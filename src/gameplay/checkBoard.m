@@ -1,7 +1,7 @@
 function [incorrectCells, message] = checkBoard(state)
 %CHECKBOARD Evaluate the current Sudoku board and game status.
 
-    % Identify incorrect entries
+    % Identify incorrect player entries
     incorrectCells = ...
         state.board ~= 0 & state.board ~= state.solution;
 
@@ -28,7 +28,7 @@ function [incorrectCells, message] = checkBoard(state)
 
     end
 
-    % Handle successful completion
+    % Handle victory
     if state.isCompleted
 
         message = 'Congratulations! Level completed.';
@@ -36,29 +36,24 @@ function [incorrectCells, message] = checkBoard(state)
 
     end
 
-    % Count remaining mistakes
-    remaining = state.maxMistakes - state.mistakes;
+    % Count incorrect entries
+    incorrectCount = nnz(incorrectCells);
 
-    % Report incorrect entries
-    if any(incorrectCells(:))
+    if incorrectCount == 1
 
-        if remaining == 1
+        message = 'There is one incorrect digit.';
+        return;
 
-            message = 'Incorrect digit. One attempt remaining.';
+    elseif incorrectCount > 1
 
-        else
-
-            message = sprintf( ...
-                'Incorrect digits detected. %d attempts remaining.', ...
-                remaining);
-
-        end
+        message = sprintf( ...
+            'There are %d incorrect digits.', incorrectCount);
 
         return;
 
     end
 
-    % Report remaining empty cells
+    % Count remaining empty cells
     emptyCount = nnz(state.board == 0);
 
     if emptyCount == 1
@@ -67,7 +62,8 @@ function [incorrectCells, message] = checkBoard(state)
 
     else
 
-        message = sprintf('%d cells remaining.', emptyCount);
+        message = sprintf( ...
+            '%d empty cells remaining.', emptyCount);
 
     end
 
