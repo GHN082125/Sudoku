@@ -4,6 +4,9 @@ function newState = advanceLevel(state)
 %   The current puzzle must be completed successfully before
 %   the player can advance to the next level.
 
+    % Load the game configuration
+    config = getGameConfig();
+
     % Prevent advancement after defeat or revelation
     if state.isGameOver || state.isRevealing || state.isRevealed
 
@@ -21,7 +24,7 @@ function newState = advanceLevel(state)
     end
 
     % Prevent advancement beyond the final level
-    if state.level >= 20
+    if state.level >= config.totalLevels
 
         error('Sudoku:CampaignCompleted', ...
             'The final campaign level has already been completed.');

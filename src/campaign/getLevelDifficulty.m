@@ -1,17 +1,17 @@
 function difficulty = getLevelDifficulty(level)
 %GETLEVELDIFFICULTY Return the difficulty associated with a level.
 
+    % Load the game configuration
+    config = getGameConfig();
+
     % Validate the requested level
     validateattributes(level, {'numeric'}, ...
         {'scalar', 'real', 'finite', 'integer', ...
-         '>=', 1, '<=', 20});
+         '>=', 1, '<=', config.totalLevels});
 
-    % Define difficulty categories
-    difficulties = {'Easy', 'Medium', 'Hard', 'Extreme'};
+    % Determine the corresponding difficulty category
+    index = ceil(double(level) / config.levelsPerDifficulty);
 
-    % Determine the corresponding difficulty
-    index = ceil(double(level) / 5);
-
-    difficulty = difficulties{index};
+    difficulty = config.difficulties{index};
 
 end

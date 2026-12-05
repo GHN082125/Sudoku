@@ -8,6 +8,9 @@ function state = createGameState(level, previousPuzzle)
 %   Output:
 %       state          - Initialised game state
 
+    % Load the game configuration
+    config = getGameConfig();
+
     % Allow normal level creation without a previous puzzle
     if nargin < 2
 
@@ -22,12 +25,17 @@ function state = createGameState(level, previousPuzzle)
     if isequal(puzzle, previousPuzzle)
 
         % Identify campaign levels with the same difficulty
-        firstLevel = 5 * floor((level - 1) / 5) + 1;
+        groupSize = config.levelsPerDifficulty;
 
-        availableLevels = firstLevel:firstLevel + 4;
+        firstLevel = groupSize * ...
+            floor((double(level) - 1) / groupSize) + 1;
+
+        lastLevel = firstLevel + groupSize - 1;
+
+        availableLevels = firstLevel:lastLevel;
 
         % Search the available levels in random order
-        availableLevels = availableLevels(randperm(5));
+        availableLevels = availableLevels(randperm(groupSize));
 
         for candidateLevel = availableLevels
 
@@ -86,7 +94,7 @@ function state = createGameState(level, previousPuzzle)
 
     % Initialise mistake limits
     state.mistakes = 0;
-    state.maxMistakes = 3;
+    state.maxMistakes = config.maxMistakes;
 
     % Initialise gameplay status
     state.isCompleted = false;
