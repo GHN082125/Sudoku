@@ -27,149 +27,31 @@ function panel = gameScreen(window, menuPanel, level)
         'BackgroundColor', theme.background, ...
         'BorderType', 'none');
 
-    % Create the application title
-    titleLabel = uicontrol( ...
-        'Parent', panel, ...
-        'Style', 'text', ...
-        'Units', 'pixels', ...
-        'String', 'Sudoku', ...
-        'FontName', theme.fontName, ...
-        'FontSize', 26, ...
-        'FontWeight', 'bold', ...
-        'HorizontalAlignment', 'left', ...
-        'BackgroundColor', theme.background, ...
-        'ForegroundColor', theme.text);
+    % Create graphical gameplay components
+    controls = createGameControls(panel, theme);
 
-    % Create the level label
-    levelLabel = uicontrol( ...
-        'Parent', panel, ...
-        'Style', 'text', ...
-        'Units', 'pixels', ...
-        'String', sprintf('Level %d / %d', ...
-            state.level, config.totalLevels), ...
-        'FontName', theme.fontName, ...
-        'FontSize', 15, ...
-        'FontWeight', 'bold', ...
-        'HorizontalAlignment', 'left', ...
-        'BackgroundColor', theme.background, ...
-        'ForegroundColor', theme.text);
-
-    % Create the difficulty label
-    difficultyLabel = uicontrol( ...
-        'Parent', panel, ...
-        'Style', 'text', ...
-        'Units', 'pixels', ...
-        'String', state.difficulty, ...
-        'FontName', theme.fontName, ...
-        'FontSize', 14, ...
-        'HorizontalAlignment', 'left', ...
-        'BackgroundColor', theme.background, ...
-        'ForegroundColor', theme.primary);
-
-    % Create the mistake counter
-    mistakeLabel = uicontrol( ...
-        'Parent', panel, ...
-        'Style', 'text', ...
-        'Units', 'pixels', ...
-        'FontName', theme.fontName, ...
-        'FontSize', 14, ...
-        'FontWeight', 'bold', ...
-        'HorizontalAlignment', 'right', ...
-        'BackgroundColor', theme.background, ...
-        'ForegroundColor', theme.text);
-
-    % Create the main menu button
-    menuButton = uicontrol( ...
-        'Parent', panel, ...
-        'Style', 'pushbutton', ...
-        'Units', 'pixels', ...
-        'String', 'Main Menu', ...
-        'FontName', theme.fontName, ...
-        'FontSize', 12, ...
-        'BackgroundColor', theme.surface, ...
-        'ForegroundColor', theme.text, ...
-        'Callback', @returnToMenu);
-
-    % Create the board container
-    boardPanel = uipanel( ...
-        'Parent', panel, ...
-        'Units', 'pixels', ...
-        'BackgroundColor', theme.background, ...
-        'BorderType', 'none');
-
-    % Create the graphical Sudoku board
-    view = createBoardView(boardPanel, theme);
-
-    view.axes.Position = [0.01 0.01 0.98 0.98];
+    % Register the Main Menu callback
+    controls.menu.Callback = @returnToMenu;
 
     % Register cell selection callbacks
     for cellRow = 1:9
 
         for cellCol = 1:9
 
-            view.cells(cellRow, cellCol).ButtonDownFcn = ...
+            controls.view.cells(cellRow, cellCol).ButtonDownFcn = ...
                 @(~, ~) selectCell(cellRow, cellCol);
 
         end
 
     end
 
-    % Create the number buttons
-    numberButtons = gobjects(1, 9);
-
+    % Register number pad callbacks
     for buttonDigit = 1:9
 
-        numberButtons(buttonDigit) = uicontrol( ...
-            'Parent', panel, ...
-            'Style', 'pushbutton', ...
-            'Units', 'pixels', ...
-            'String', num2str(buttonDigit), ...
-            'FontName', theme.fontName, ...
-            'FontSize', 20, ...
-            'FontWeight', 'bold', ...
-            'BackgroundColor', theme.surface, ...
-            'ForegroundColor', theme.primary, ...
-            'Callback', @(~, ~) inputDigit(buttonDigit));
+        controls.numbers(buttonDigit).Callback = ...
+            @(~, ~) inputDigit(buttonDigit);
 
     end
-
-    % Create the erase button
-    eraseButton = uicontrol( ...
-        'Parent', panel, ...
-        'Style', 'pushbutton', ...
-        'Units', 'pixels', ...
-        'String', 'Erase', ...
-        'FontName', theme.fontName, ...
-        'FontSize', 13, ...
-        'BackgroundColor', theme.surface, ...
-        'ForegroundColor', theme.text, ...
-        'Callback', @(~, ~) inputDigit(0));
-
-    % Create the feedback bar
-    feedbackLabel = uicontrol( ...
-        'Parent', panel, ...
-        'Style', 'text', ...
-        'Units', 'pixels', ...
-        'String', 'Select an empty cell and enter a digit.', ...
-        'FontName', theme.fontName, ...
-        'FontSize', 13, ...
-        'HorizontalAlignment', 'center', ...
-        'BackgroundColor', theme.background, ...
-        'ForegroundColor', theme.secondaryText);
-
-    % Create a warning for insufficient window space
-    sizeWarning = uicontrol( ...
-        'Parent', panel, ...
-        'Style', 'text', ...
-        'Units', 'pixels', ...
-        'String', 'Please enlarge the window to continue playing.', ...
-        'FontName', theme.fontName, ...
-        'FontSize', 12, ...
-        'FontWeight', 'bold', ...
-        'HorizontalAlignment', 'center', ...
-        'ForegroundColor', theme.secondaryText, ...
-        'BackgroundColor', theme.background, ...
-        'Visible', 'off');
 
     % Track whether gameplay fits inside the window
     isWindowTooSmall = false;
@@ -279,7 +161,7 @@ function panel = gameScreen(window, menuPanel, level)
         end
 
         % Refresh the board after navigation
-        renderBoard(view, state, theme);
+        renderBoard(controls.view, state, theme);
 
         updateFeedback();
 
@@ -362,27 +244,27 @@ function panel = gameScreen(window, menuPanel, level)
 
         [incorrectCells, message] = checkBoard(state);
 
-        feedbackLabel.String = message;
+        controls.feedback.String = message;
 
         if state.isRevealing || state.isRevealed
 
-            feedbackLabel.ForegroundColor = theme.primary;
+            controls.feedback.ForegroundColor = theme.primary;
 
         elseif state.isGameOver
 
-            feedbackLabel.ForegroundColor = theme.error;
+            controls.feedback.ForegroundColor = theme.error;
 
         elseif state.isCompleted
 
-            feedbackLabel.ForegroundColor = theme.success;
+            controls.feedback.ForegroundColor = theme.success;
 
         elseif any(incorrectCells(:))
 
-            feedbackLabel.ForegroundColor = theme.error;
+            controls.feedback.ForegroundColor = theme.error;
 
         else
 
-            feedbackLabel.ForegroundColor = theme.secondaryText;
+            controls.feedback.ForegroundColor = theme.secondaryText;
 
         end
 
@@ -401,7 +283,7 @@ function panel = gameScreen(window, menuPanel, level)
         state.selectedRow = row;
         state.selectedCol = col;
 
-        renderBoard(view, state, theme);
+        renderBoard(controls.view, state, theme);
 
         updateFeedback();
 
@@ -426,32 +308,32 @@ function panel = gameScreen(window, menuPanel, level)
         [state, message] = enterDigit( ...
             state, row, col, digit);
 
-        feedbackLabel.String = message;
+        controls.feedback.String = message;
 
         % Determine the feedback colour
         if state.isGameOver
 
-            feedbackLabel.ForegroundColor = theme.error;
+            controls.feedback.ForegroundColor = theme.error;
 
         elseif state.isCompleted
 
-            feedbackLabel.ForegroundColor = theme.success;
+            controls.feedback.ForegroundColor = theme.success;
 
         elseif state.fixedCells(row, col)
 
-            feedbackLabel.ForegroundColor = theme.warning;
+            controls.feedback.ForegroundColor = theme.warning;
 
         elseif digit == 0
 
-            feedbackLabel.ForegroundColor = theme.secondaryText;
+            controls.feedback.ForegroundColor = theme.secondaryText;
 
         elseif digit ~= state.solution(row, col)
 
-            feedbackLabel.ForegroundColor = theme.error;
+            controls.feedback.ForegroundColor = theme.error;
 
         else
 
-            feedbackLabel.ForegroundColor = theme.success;
+            controls.feedback.ForegroundColor = theme.success;
 
         end
 
@@ -582,7 +464,7 @@ function panel = gameScreen(window, menuPanel, level)
         % Animate the correct solution
         try
 
-            revealSolution(view, state, theme);
+            revealSolution(controls.view, state, theme);
 
         catch exception
 
@@ -612,31 +494,31 @@ function panel = gameScreen(window, menuPanel, level)
     function refreshScreen()
 
         % Update the graphical board
-        renderBoard(view, state, theme);
+        renderBoard(controls.view, state, theme);
 
         % Update campaign information
-        levelLabel.String = sprintf( ...
+        controls.level.String = sprintf( ...
             'Level %d / %d', state.level, config.totalLevels);
 
-        difficultyLabel.String = state.difficulty;
+        controls.difficulty.String = state.difficulty;
 
         % Update the mistake counter
-        mistakeLabel.String = sprintf( ...
+        controls.mistakes.String = sprintf( ...
             'Mistakes: %d / %d', ...
             state.mistakes, state.maxMistakes);
 
         % Update mistake counter colour
         if state.mistakes == 0
 
-            mistakeLabel.ForegroundColor = theme.text;
+            controls.mistakes.ForegroundColor = theme.text;
 
         elseif state.mistakes == 1
 
-            mistakeLabel.ForegroundColor = theme.warning;
+            controls.mistakes.ForegroundColor = theme.warning;
 
         else
 
-            mistakeLabel.ForegroundColor = theme.error;
+            controls.mistakes.ForegroundColor = theme.error;
 
         end
 
@@ -650,74 +532,74 @@ function panel = gameScreen(window, menuPanel, level)
         % Update the number pad
         if isLocked
 
-            set(numberButtons, 'Enable', 'off');
+            set(controls.numbers, 'Enable', 'off');
 
         else
 
-            set(numberButtons, 'Enable', 'on');
+            set(controls.numbers, 'Enable', 'on');
 
         end
 
         % Update main menu availability
         if isGenerating || state.isRevealing
 
-            menuButton.Enable = 'off';
+            controls.menu.Enable = 'off';
 
         else
 
-            menuButton.Enable = 'on';
+            controls.menu.Enable = 'on';
 
         end
 
         % Configure the primary action button
-        eraseButton.FontWeight = 'bold';
-        eraseButton.BackgroundColor = theme.primary;
-        eraseButton.ForegroundColor = theme.primaryText;
+        controls.action.FontWeight = 'bold';
+        controls.action.BackgroundColor = theme.primary;
+        controls.action.ForegroundColor = theme.primaryText;
 
         if isGenerating
 
-            eraseButton.String = 'Generating...';
-            eraseButton.Enable = 'off';
+            controls.action.String = 'Generating...';
+            controls.action.Enable = 'off';
 
         elseif state.isRevealing
 
-            eraseButton.String = 'Revealing...';
-            eraseButton.Enable = 'off';
+            controls.action.String = 'Revealing...';
+            controls.action.Enable = 'off';
 
         elseif state.isRevealed
 
-            eraseButton.String = 'Try Again';
-            eraseButton.Enable = 'on';
-            eraseButton.Callback = @retryCurrentLevel;
+            controls.action.String = 'Try Again';
+            controls.action.Enable = 'on';
+            controls.action.Callback = @retryCurrentLevel;
 
         elseif isCampaignCompleted(state)
 
-            eraseButton.String = 'Completed';
-            eraseButton.Enable = 'off';
+            controls.action.String = 'Completed';
+            controls.action.Enable = 'off';
 
         elseif state.isCompleted
 
-            eraseButton.String = 'Next Level';
-            eraseButton.Enable = 'on';
-            eraseButton.Callback = @playNextLevel;
+            controls.action.String = 'Next Level';
+            controls.action.Enable = 'on';
+            controls.action.Callback = @playNextLevel;
 
         else
 
-            eraseButton.String = 'Erase';
-            eraseButton.FontWeight = 'normal';
+            controls.action.String = 'Erase';
+            controls.action.FontWeight = 'normal';
 
-            eraseButton.BackgroundColor = theme.surface;
-            eraseButton.ForegroundColor = theme.text;
+            controls.action.BackgroundColor = theme.surface;
+            controls.action.ForegroundColor = theme.text;
 
-            eraseButton.Callback = @(~, ~) inputDigit(0);
+            controls.action.Callback = @(~, ~) inputDigit(0);
 
             if isLocked
 
-                eraseButton.Enable = 'off';
+                controls.action.Enable = 'off';
 
             else
 
-                eraseButton.Enable = 'on';
+                controls.action.Enable = 'on';
 
             end
 
@@ -776,8 +658,8 @@ function panel = gameScreen(window, menuPanel, level)
 
         window.Pointer = 'watch';
 
-        feedbackLabel.String = 'Generating a new puzzle...';
-        feedbackLabel.ForegroundColor = theme.primary;
+        controls.feedback.String = 'Generating a new puzzle...';
+        controls.feedback.ForegroundColor = theme.primary;
 
         refreshScreen();
 
@@ -887,69 +769,69 @@ function panel = gameScreen(window, menuPanel, level)
 
             setGameplayVisibility('off');
 
-            sizeWarning.Position = [ ...
+            controls.sizeWarning.Position = [ ...
                 5, ...
                 max(1, floor(height / 2) - 40), ...
                 max(1, width - 10), ...
                 min(80, max(1, height))];
 
-            sizeWarning.Visible = 'on';
+            controls.sizeWarning.Visible = 'on';
 
             return;
 
         end
 
         % Restore the normal gameplay interface
-        sizeWarning.Visible = 'off';
+        controls.sizeWarning.Visible = 'off';
 
         setGameplayVisibility('on');
 
         % Position header components
-        titleLabel.Position = layout.title;
-        menuButton.Position = layout.menu;
+        controls.title.Position = layout.title;
+        controls.menu.Position = layout.menu;
 
-        levelLabel.Position = layout.level;
-        difficultyLabel.Position = layout.difficulty;
-        mistakeLabel.Position = layout.mistakes;
+        controls.level.Position = layout.level;
+        controls.difficulty.Position = layout.difficulty;
+        controls.mistakes.Position = layout.mistakes;
 
         % Position the board and feedback bar
-        boardPanel.Position = layout.board;
+        controls.boardPanel.Position = layout.board;
 
-        feedbackLabel.Position = layout.feedback;
+        controls.feedback.Position = layout.feedback;
 
         % Position the action button
-        eraseButton.Position = layout.action;
+        controls.action.Position = layout.action;
 
         % Scale interface typography
         scale = layout.scale;
 
-        titleLabel.FontSize = min(24, round(24 * scale));
+        controls.title.FontSize = min(24, round(24 * scale));
 
-        levelLabel.FontSize = min(14, round(14 * scale));
+        controls.level.FontSize = min(14, round(14 * scale));
 
-        difficultyLabel.FontSize = min(13, round(13 * scale));
+        controls.difficulty.FontSize = min(13, round(13 * scale));
 
-        mistakeLabel.FontSize = min(13, round(13 * scale));
+        controls.mistakes.FontSize = min(13, round(13 * scale));
 
-        feedbackLabel.FontSize = min(13, round(13 * scale));
+        controls.feedback.FontSize = min(13, round(13 * scale));
 
-        menuButton.FontSize = min(12, round(12 * scale));
+        controls.menu.FontSize = min(12, round(12 * scale));
 
-        eraseButton.FontSize = min(13, round(13 * scale));
+        controls.action.FontSize = min(13, round(13 * scale));
 
         % Position and resize the number buttons
         for index = 1:9
 
-            numberButtons(index).Position = ...
+            controls.numbers(index).Position = ...
                 layout.numbers(index, :);
 
-            numberButtons(index).FontSize = ...
+            controls.numbers(index).FontSize = ...
                 layout.numberFontSize;
 
         end
 
         % Scale Sudoku digits
-        resizeBoard(view);
+        resizeBoard(controls.view);
 
     end
 
@@ -957,19 +839,19 @@ function panel = gameScreen(window, menuPanel, level)
     % Show or hide all gameplay components
     function setGameplayVisibility(visibility)
 
-        titleLabel.Visible = visibility;
-        menuButton.Visible = visibility;
+        controls.title.Visible = visibility;
+        controls.menu.Visible = visibility;
 
-        levelLabel.Visible = visibility;
-        difficultyLabel.Visible = visibility;
-        mistakeLabel.Visible = visibility;
+        controls.level.Visible = visibility;
+        controls.difficulty.Visible = visibility;
+        controls.mistakes.Visible = visibility;
 
-        boardPanel.Visible = visibility;
+        controls.boardPanel.Visible = visibility;
 
-        eraseButton.Visible = visibility;
-        feedbackLabel.Visible = visibility;
+        controls.action.Visible = visibility;
+        controls.feedback.Visible = visibility;
 
-        set(numberButtons, 'Visible', visibility);
+        set(controls.numbers, 'Visible', visibility);
 
     end
 
