@@ -375,12 +375,79 @@ function panel = gameScreen(window, menuPanel, level)
         % Refresh the graphical interface
         refreshScreen();
 
-        % Handle defeat
+        % Handle the outcome of the current level
         if state.isGameOver
 
             handleGameOver();
 
+        elseif state.isCompleted
+
+            handleLevelCompletion();
+
         end
+
+    end
+
+
+    % Handle successful level completion
+    function handleLevelCompletion()
+
+        if ~state.isCompleted || state.isGameOver
+
+            return;
+
+        end
+
+        % Refresh the completed board
+        refreshScreen();
+        updateFeedback();
+
+        drawnow;
+
+        if ~isgraphics(panel)
+
+            return;
+
+        end
+
+        % Handle completion of the entire campaign
+        if isCampaignCompleted(state)
+
+            message = sprintf([ ...
+                'Congratulations!\n\n' ...
+                'You have completed all 20 Sudoku levels.']);
+
+            dialogue = msgbox( ...
+                message, ...
+                'Campaign Completed', ...
+                'help', ...
+                'modal');
+
+            uiwait(dialogue);
+
+            return;
+
+        end
+
+        % Prepare the level completion message
+        message = sprintf([ ...
+            'Level %d completed!\n\n' ...
+            'Difficulty: %s\n' ...
+            'Mistakes: %d / %d\n\n' ...
+            'Select Next Level to continue.'], ...
+            state.level, ...
+            state.difficulty, ...
+            state.mistakes, ...
+            state.maxMistakes);
+
+        % Display the completion dialogue
+        dialogue = msgbox( ...
+            message, ...
+            'Level Completed', ...
+            'help', ...
+            'modal');
+
+        uiwait(dialogue);
 
     end
 
@@ -463,7 +530,7 @@ function panel = gameScreen(window, menuPanel, level)
     end
 
 
-        % Refresh gameplay information
+    % Refresh gameplay information
     function refreshScreen()
 
         % Update the graphical board
@@ -495,14 +562,14 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
-        % Determine whether gameplay is available
+        % Determine whether the board accepts input
         isLocked = isGenerating || ...
             state.isGameOver || ...
             state.isCompleted || ...
             state.isRevealing || ...
             state.isRevealed;
 
-        % Enable or disable number buttons
+        % Update the number pad
         if isLocked
 
             set(numberButtons, 'Enable', 'off');
@@ -513,7 +580,7 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
-        % Prevent navigation during generation or revelation
+        % Update main menu availability
         if isGenerating || state.isRevealing
 
             menuButton.Enable = 'off';
@@ -524,27 +591,47 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
-        % Configure the main action button
+        % Configure the primary action button
+        eraseButton.FontWeight = 'bold';
+        eraseButton.BackgroundColor = theme.primary;
+        eraseButton.ForegroundColor = theme.primaryText;
+
         if isGenerating
 
             eraseButton.String = 'Generating...';
+            eraseButton.Enable = 'off';
+
+        elseif state.isRevealing
+
+            eraseButton.String = 'Revealing...';
             eraseButton.Enable = 'off';
 
         elseif state.isRevealed
 
             eraseButton.String = 'Try Again';
             eraseButton.Enable = 'on';
-            eraseButton.FontWeight = 'bold';
-            eraseButton.BackgroundColor = theme.primary;
-            eraseButton.ForegroundColor = theme.primaryText;
             eraseButton.Callback = @retryCurrentLevel;
+
+        elseif isCampaignCompleted(state)
+
+            eraseButton.String = 'Main Menu';
+            eraseButton.Enable = 'on';
+            eraseButton.Callback = @returnToMenu;
+
+        elseif state.isCompleted
+
+            eraseButton.String = 'Next Level';
+            eraseButton.Enable = 'on';
+            eraseButton.Callback = @playNextLevel;
 
         else
 
             eraseButton.String = 'Erase';
             eraseButton.FontWeight = 'normal';
+
             eraseButton.BackgroundColor = theme.surface;
             eraseButton.ForegroundColor = theme.text;
+
             eraseButton.Callback = @(~, ~) inputDigit(0);
 
             if isLocked
@@ -565,7 +652,6 @@ function panel = gameScreen(window, menuPanel, level)
     % Retry the current level with a different puzzle
     function retryCurrentLevel(~, ~)
 
-        % Verify that retrying is available
         if isGenerating || ...
                 ~state.isGameOver || ...
                 ~state.isRevealed || ...
@@ -575,7 +661,40 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
-        % Lock the interface during puzzle generation
+        loadLevel(@retryLevel);
+
+    end
+
+
+    % Advance to the next campaign level
+    function playNextLevel(~, ~)
+
+        if isGenerating || ...
+                ~state.isCompleted || ...
+                state.isGameOver || ...
+                state.isRevealing || ...
+                state.isRevealed || ...
+                isCampaignCompleted(state)
+
+            return;
+
+        end
+
+        loadLevel(@advanceLevel);
+
+    end
+
+
+    % Load a new gameplay state
+    function loadLevel(transitionFunction)
+
+        % Prevent simultaneous level transitions
+        if isGenerating
+
+            return;
+
+        end
+
         isGenerating = true;
 
         window.Pointer = 'watch';
@@ -595,10 +714,10 @@ function panel = gameScreen(window, menuPanel, level)
 
         try
 
-            % Generate a different puzzle at the same level
-            newState = retryLevel(state);
+            % Generate the replacement game state
+            newState = transitionFunction(state);
 
-            % Replace the previous game state
+            % Apply the new state after successful generation
             state = newState;
 
         catch exception
@@ -627,7 +746,7 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
-        % Restore the interface
+        % Restore the gameplay interface
         isGenerating = false;
 
         window.Pointer = 'arrow';
@@ -648,7 +767,7 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
-        if ~state.isGameOver && ~state.isCompleted
+        if ~isCampaignCompleted(state)
 
             choice = questdlg( ...
                 'Your current campaign progress will be lost.', ...
