@@ -158,14 +158,16 @@ function panel = gameScreen(window, menuPanel, level)
     % Register the resize callback
     panel.SizeChangedFcn = @updateLayout;
 
-    % Preserve the previous keyboard callback
+    % Preserve the previous window callbacks
     previousKeyCallback = window.WindowKeyPressFcn;
+    previousCloseCallback = window.CloseRequestFcn;
 
-    % Register gameplay keyboard controls
+    % Register gameplay callbacks
     window.WindowKeyPressFcn = @handleKeyPress;
+    window.CloseRequestFcn = @handleWindowClose;
 
-    % Restore previous controls when leaving gameplay
-    panel.DeleteFcn = @restoreKeyboard;
+    % Restore previous callbacks when leaving gameplay
+    panel.DeleteFcn = @restoreCallbacks;
 
     % Initialise the interface
     updateLayout([], []);
@@ -263,16 +265,76 @@ function panel = gameScreen(window, menuPanel, level)
     end
 
 
-    % Restore keyboard controls when leaving gameplay
-    function restoreKeyboard(~, ~)
+    % Restore window callbacks when leaving gameplay
+    function restoreCallbacks(~, ~)
 
-        if isgraphics(window)
+        if isgraphics(window) && ...
+                strcmp(window.BeingDeleted, 'off')
 
             window.WindowKeyPressFcn = previousKeyCallback;
+            window.CloseRequestFcn = previousCloseCallback;
 
         end
 
     end
+
+
+    % Confirm whether the player wishes to abandon the campaign
+    function confirmed = confirmLeave(dialogueTitle, action)
+
+        % Completed campaigns require no confirmation
+        if isCampaignCompleted(state)
+
+            confirmed = true;
+            return;
+
+        end
+
+        % Prepare the confirmation message
+        message = sprintf([ ...
+            'You are currently on Level %d of 20.\n\n' ...
+            'Leaving will discard your campaign progress.\n' ...
+            'You will start from Level 1 next time.\n\n' ...
+            'Are you sure you want to continue?'], ...
+            state.level);
+
+        % Display the confirmation dialogue
+        choice = questdlg( ...
+            message, ...
+            dialogueTitle, ...
+            action, 'Cancel', 'Cancel');
+
+        % Continue only after explicit confirmation
+        confirmed = strcmp(choice, action);
+
+    end
+
+
+    % Handle requests to close the application
+    function handleWindowClose(~, ~)
+
+        if ~isgraphics(window)
+
+            return;
+
+        end
+
+        % Confirm before discarding campaign progress
+        if ~confirmLeave('Exit Sudoku', 'Exit')
+
+            return;
+
+        end
+
+        % Close the application
+        if isgraphics(window)
+
+            delete(window);
+
+        end
+
+    end
+
 
     % Update general board feedback
     function updateFeedback()
@@ -761,21 +823,14 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
-        if ~isCampaignCompleted(state)
+        % Confirm before abandoning campaign progress
+        if ~confirmLeave('Return to Main Menu', 'Leave')
 
-            choice = questdlg( ...
-                'Your current campaign progress will be lost.', ...
-                'Return to Main Menu', ...
-                'Leave', 'Cancel', 'Cancel');
-
-            if ~strcmp(choice, 'Leave')
-
-                return;
-
-            end
+            return;
 
         end
 
+        % Restore the main menu
         if ~isempty(menuPanel) && isgraphics(menuPanel)
 
             delete(panel);
@@ -784,7 +839,8 @@ function panel = gameScreen(window, menuPanel, level)
 
         else
 
-            close(window);
+            % Close a standalone preview without prompting again
+            delete(window);
 
         end
 
