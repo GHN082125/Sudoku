@@ -27,6 +27,9 @@ function instructionsPanel = howToPlay(window, menuPanel, ...
         'BorderType', 'none', ...
         'BackgroundColor', backgroundColour);
 
+    % Load campaign settings
+    config = getGameConfig();
+
     % Define the instruction sections
     headings = {
         'Objective'
@@ -37,6 +40,31 @@ function instructionsPanel = howToPlay(window, menuPanel, ...
         'Completing the Game'
     };
 
+    % Generate campaign descriptions dynamically
+    difficultyCount = numel(config.difficulties);
+
+    campaignText = cell(difficultyCount + 2, 1);
+
+    campaignText{1} = sprintf( ...
+        'The campaign consists of %d levels across %d difficulty categories.', ...
+        config.totalLevels, difficultyCount);
+
+    for i = 1:difficultyCount
+
+        firstLevel = (i - 1) * config.levelsPerDifficulty + 1;
+
+        lastLevel = i * config.levelsPerDifficulty;
+
+        campaignText{i + 1} = sprintf( ...
+            'Levels %d-%d: %s', ...
+            firstLevel, lastLevel, config.difficulties{i});
+
+    end
+
+    campaignText{end} = ...
+        'Complete each level to advance to the next.';
+
+    % Define the instruction descriptions
     descriptions = {
         {
             'Complete the Sudoku grid by filling every empty cell with a digit from 1 to 9.'
@@ -49,14 +77,7 @@ function instructionsPanel = howToPlay(window, menuPanel, ...
             '4. Original clues cannot be changed.'
         }
 
-        {
-            'The campaign consists of 20 levels across four difficulty categories.'
-            'Levels 1-5: Easy'
-            'Levels 6-10: Medium'
-            'Levels 11-15: Hard'
-            'Levels 16-20: Extreme'
-            'Complete each level to advance to the next.'
-        }
+        campaignText
 
         {
             'Mouse: Select a cell or press a number button.'
@@ -68,14 +89,16 @@ function instructionsPanel = howToPlay(window, menuPanel, ...
 
         {
             'Incorrect digits appear in red and count towards your mistake limit.'
-            'Making three mistakes ends the current attempt.'
+            sprintf('Making %d mistakes ends the current attempt.', ...
+                config.maxMistakes)
             'The correct solution is then revealed.'
             'Select Try Again to receive a different puzzle at the same level.'
             'The mistake counter resets at the beginning of each attempt.'
         }
 
         {
-            'Complete all 20 levels to finish the campaign.'
+            sprintf('Complete all %d levels to finish the campaign.', ...
+                config.totalLevels)
             'Progress is kept only during the current game.'
             'Returning to the main menu or closing the application ends your campaign.'
         }

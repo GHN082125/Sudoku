@@ -4,8 +4,10 @@ function revealSolution(view, state, theme)
 %   The original player board is preserved so that correct,
 %   incorrect and previously empty cells remain distinguishable.
 
-    % Target animation duration in seconds
-    duration = 1.8;
+    % Load the configured animation duration
+    config = getGameConfig();
+
+    duration = config.revealDuration;
 
     % Identify cells requiring revelation
     revealMask = state.board ~= state.solution;
