@@ -1,16 +1,34 @@
 function renderBoard(view, state, theme)
 %RENDERBOARD Update the graphical Sudoku board.
-%
-%   Updates cell backgrounds, digit colours and digit styles.
 
     % Identify incorrect player entries
-    [incorrectCells, ~] = checkBoard(state);
+    incorrectCells = ...
+        state.board ~= 0 & state.board ~= state.solution;
 
     for row = 1:9
 
         for col = 1:9
 
-            % Determine the cell background
+            % Display the revealed solution
+            if state.isRevealed
+
+                [digitColour, backgroundColour, fontWeight] = ...
+                    getRevealStyle(state, row, col, theme);
+
+                view.cells(row, col).FaceColor = backgroundColour;
+
+                view.digits(row, col).String = ...
+                    num2str(state.solution(row, col));
+
+                view.digits(row, col).Color = digitColour;
+
+                view.digits(row, col).FontWeight = fontWeight;
+
+                continue;
+
+            end
+
+            % Determine the normal gameplay background
             backgroundColour = getCellColour( ...
                 state, row, col, theme);
 
@@ -26,7 +44,7 @@ function renderBoard(view, state, theme)
 
             end
 
-            % Display the digit
+            % Display the current digit
             view.digits(row, col).String = num2str(digit);
 
             % Determine digit appearance
