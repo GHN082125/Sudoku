@@ -157,6 +157,23 @@ function panel = gameScreen(window, menuPanel, level)
         'BackgroundColor', theme.background, ...
         'ForegroundColor', theme.secondaryText);
 
+    % Create a warning for insufficient window space
+    sizeWarning = uicontrol( ...
+        'Parent', panel, ...
+        'Style', 'text', ...
+        'Units', 'pixels', ...
+        'String', 'Please enlarge the window to continue playing.', ...
+        'FontName', theme.fontName, ...
+        'FontSize', 12, ...
+        'FontWeight', 'bold', ...
+        'HorizontalAlignment', 'center', ...
+        'ForegroundColor', theme.secondaryText, ...
+        'BackgroundColor', theme.background, ...
+        'Visible', 'off');
+
+    % Track whether gameplay fits inside the window
+    isWindowTooSmall = false;
+
     % Register the resize callback
     panel.SizeChangedFcn = @updateLayout;
 
@@ -209,8 +226,10 @@ function panel = gameScreen(window, menuPanel, level)
 
         end
 
-        % Prevent gameplay input after victory or defeat
-        if state.isCompleted || state.isGameOver || ...
+        % Prevent gameplay input when the board is unavailable
+        if isWindowTooSmall || ...
+                state.isCompleted || ...
+                state.isGameOver || ...
                 state.isRevealed
 
             return;
@@ -392,10 +411,10 @@ function panel = gameScreen(window, menuPanel, level)
     % Handle player input
     function inputDigit(digit)
 
-        % Prevent interaction while the board is locked
-        if isGenerating || state.isGameOver || ...
-                state.isCompleted || state.isRevealing || ...
-                state.isRevealed
+        % Prevent interaction while the board is unavailable
+        if isWindowTooSmall || isGenerating || ...
+                state.isGameOver || state.isCompleted || ...
+                state.isRevealing || state.isRevealed
 
             return;
 
@@ -849,145 +868,108 @@ function panel = gameScreen(window, menuPanel, level)
     end
 
 
-    % Update the responsive interface layout
+        % Update the responsive gameplay layout
     function updateLayout(~, ~)
 
+        % Obtain the current panel dimensions
         position = getpixelposition(panel);
 
         width = position(3);
         height = position(4);
 
-        margin = 24;
-        gap = 12;
+        % Calculate the optimal layout
+        layout = calculateGameLayout(width, height);
 
-        % Position the header
-        titleLabel.Position = [ ...
-            margin, height - 65, ...
-            max(1, width - 180), 50];
+        isWindowTooSmall = layout.isTooSmall;
 
-        menuButton.Position = [ ...
-            width - margin - 120, ...
-            height - 60, 120, 38];
+        % Handle insufficient window space
+        if isWindowTooSmall
 
-        levelLabel.Position = [ ...
-            margin, height - 105, 130, 30];
+            setGameplayVisibility('off');
 
-        difficultyLabel.Position = [ ...
-            margin + 135, height - 105, 100, 30];
+            sizeWarning.Position = [ ...
+                5, ...
+                max(1, floor(height / 2) - 40), ...
+                max(1, width - 10), ...
+                min(80, max(1, height))];
 
-        mistakeLabel.Position = [ ...
-            width - margin - 180, ...
-            height - 105, 180, 30];
+            sizeWarning.Visible = 'on';
 
-        % Position the feedback bar
-        feedbackLabel.Position = [ ...
-            margin, 12, ...
-            max(1, width - 2 * margin), 34];
-
-        % Choose the appropriate layout
-        if width >= 850
-
-            % Landscape layout
-            controlsWidth = 216;
-
-            availableWidth = ...
-                width - 2 * margin - controlsWidth - 32;
-
-            availableHeight = height - 175;
-
-            boardSize = max(1, ...
-                floor(min(availableWidth, availableHeight)));
-
-            totalWidth = boardSize + 32 + controlsWidth;
-
-            boardX = floor((width - totalWidth) / 2);
-
-            boardY = 52 + ...
-                floor((availableHeight - boardSize) / 2);
-
-            boardPanel.Position = [ ...
-                boardX, boardY, boardSize, boardSize];
-
-            % Position the number pad
-            controlsX = boardX + boardSize + 32;
-
-            buttonSize = (controlsWidth - 2 * gap) / 3;
-
-            controlsHeight = ...
-                3 * buttonSize + 3 * gap + 45;
-
-            controlsTop = boardY + ...
-                boardSize / 2 + controlsHeight / 2;
-
-            for digit = 1:9
-
-                buttonRow = floor((digit - 1) / 3);
-                buttonCol = mod(digit - 1, 3);
-
-                x = controlsX + ...
-                    buttonCol * (buttonSize + gap);
-
-                y = controlsTop - buttonSize - ...
-                    buttonRow * (buttonSize + gap);
-
-                numberButtons(digit).Position = [ ...
-                    x, y, buttonSize, buttonSize];
-
-                numberButtons(digit).FontSize = 20;
-
-            end
-
-            eraseButton.Position = [ ...
-                controlsX, controlsTop - controlsHeight, ...
-                controlsWidth, 45];
-
-        else
-
-            % Portrait layout
-            availableWidth = width - 2 * margin;
-
-            availableHeight = height - 295;
-
-            boardSize = max(1, ...
-                floor(min(availableWidth, availableHeight)));
-
-            boardX = floor((width - boardSize) / 2);
-
-            boardY = 175 + ...
-                floor((availableHeight - boardSize) / 2);
-
-            boardPanel.Position = [ ...
-                boardX, boardY, boardSize, boardSize];
-
-            % Position controls below the board
-            controlsWidth = min(540, availableWidth);
-
-            controlsX = floor((width - controlsWidth) / 2);
-
-            smallGap = 6;
-
-            buttonWidth = max(1, ...
-                (controlsWidth - 8 * smallGap) / 9);
-
-            for digit = 1:9
-
-                x = controlsX + ...
-                    (digit - 1) * (buttonWidth + smallGap);
-
-                numberButtons(digit).Position = [ ...
-                    x, 110, buttonWidth, 48];
-
-                numberButtons(digit).FontSize = 16;
-
-            end
-
-            eraseButton.Position = [ ...
-                controlsX, 56, max(1, controlsWidth), 42];
+            return;
 
         end
 
-        % Scale board digits
+        % Restore the normal gameplay interface
+        sizeWarning.Visible = 'off';
+
+        setGameplayVisibility('on');
+
+        % Position header components
+        titleLabel.Position = layout.title;
+        menuButton.Position = layout.menu;
+
+        levelLabel.Position = layout.level;
+        difficultyLabel.Position = layout.difficulty;
+        mistakeLabel.Position = layout.mistakes;
+
+        % Position the board and feedback bar
+        boardPanel.Position = layout.board;
+
+        feedbackLabel.Position = layout.feedback;
+
+        % Position the action button
+        eraseButton.Position = layout.action;
+
+        % Scale interface typography
+        scale = layout.scale;
+
+        titleLabel.FontSize = min(24, round(24 * scale));
+
+        levelLabel.FontSize = min(14, round(14 * scale));
+
+        difficultyLabel.FontSize = min(13, round(13 * scale));
+
+        mistakeLabel.FontSize = min(13, round(13 * scale));
+
+        feedbackLabel.FontSize = min(13, round(13 * scale));
+
+        menuButton.FontSize = min(12, round(12 * scale));
+
+        eraseButton.FontSize = min(13, round(13 * scale));
+
+        % Position and resize the number buttons
+        for index = 1:9
+
+            numberButtons(index).Position = ...
+                layout.numbers(index, :);
+
+            numberButtons(index).FontSize = ...
+                layout.numberFontSize;
+
+        end
+
+        % Scale Sudoku digits
         resizeBoard(view);
+
+    end
+
+
+    % Show or hide all gameplay components
+    function setGameplayVisibility(visibility)
+
+        titleLabel.Visible = visibility;
+        menuButton.Visible = visibility;
+
+        levelLabel.Visible = visibility;
+        difficultyLabel.Visible = visibility;
+        mistakeLabel.Visible = visibility;
+
+        boardPanel.Visible = visibility;
+
+        eraseButton.Visible = visibility;
+        feedbackLabel.Visible = visibility;
+
+        set(numberButtons, 'Visible', visibility);
 
     end
 
