@@ -1,10 +1,20 @@
-# MATLAB autosave and backup files
+# MATLAB temporary files
 *.asv
-*.m~
 *.autosave
-
-# MATLAB workspace
+*.m~
 matlab.mat
+
+# MATLAB build and distribution files
+/build/
+/dist/
+for_redistribution/
+for_redistribution_files_only/
+for_testing/
+*.ctf
+*.prj.bak
+
+# Local benchmark outputs
+/benchmarks/results/
 
 # Operating system files
 .DS_Store
