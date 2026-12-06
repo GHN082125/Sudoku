@@ -1,5 +1,10 @@
 # Sudoku
 
+[![MATLAB Tests](https://github.com/GHN082125/Sudoku/actions/workflows/matlab.yml/badge.svg)](https://github.com/GHN082125/Sudoku/actions/workflows/matlab.yml)
+![MATLAB](https://img.shields.io/badge/MATLAB-R2026b-orange)
+![Campaign](https://img.shields.io/badge/Campaign-20%20Levels-blue)
+![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-lightgrey)
+
 An interactive Sudoku game developed entirely in MATLAB, featuring
 procedural puzzle generation, logical difficulty classification,
 a progressive 20-level campaign and animated solution revelation.
