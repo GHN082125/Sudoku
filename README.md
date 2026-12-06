@@ -27,6 +27,7 @@ a progressive 20-level campaign and animated solution revelation.
 - [Project Structure](#project-structure)
 - [Testing](#testing)
 - [Known Limitations](#known-limitations)
+- [Changelog](#changelog)
 - [Technologies](#technologies)
 - [Author](#author)
 - [Copyright](#copyright)
@@ -409,6 +410,10 @@ plotBenchmark(measurements, summary);
 - Puzzle generation guarantees solution uniqueness but does not
   guarantee the minimum possible number of clues.
 - Performance measurements depend on the execution environment.
+
+## Changelog
+
+See the [changelog](CHANGELOG.md) for version history and updates.
 
 ## Technologies
 
