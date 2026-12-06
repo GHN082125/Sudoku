@@ -4,7 +4,7 @@ All notable changes to Sudoku are documented in this file.
 
 ## [Unreleased]
 
-## [1.0.0]
+## [1.0.0] - 2026-12-06
 
 Initial public release.
 
