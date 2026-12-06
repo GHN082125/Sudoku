@@ -8,10 +8,11 @@ function comparison = benchmarkFallback()
 
     addpath(genpath(fullfile(projectRoot, 'src')));
 
-    % Locate the baseline measurements
+    % Locate the published baseline measurements
     baselineFile = fullfile( ...
-        benchmarkFolder, ...
-        'results', ...
+        projectRoot, ...
+        'docs', ...
+        'performance', ...
         'baselineMeasurements.csv');
 
     if ~isfile(baselineFile)
@@ -145,7 +146,14 @@ function comparison = benchmarkFallback()
 
     measurements.TimeSeconds = fallbackTimes;
 
+    % Create a local directory for generated benchmark results
     outputFolder = fullfile(benchmarkFolder, 'results');
+
+    if ~isfolder(outputFolder)
+
+        mkdir(outputFolder);
+
+    end
 
     writetable(measurements, ...
         fullfile(outputFolder, 'fallbackMeasurements.csv'));
