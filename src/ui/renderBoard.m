@@ -12,7 +12,7 @@ function renderBoard(view, state, theme)
             % Display the revealed solution
             if state.isRevealed
 
-                [digitColour, backgroundColour, fontWeight] = ...
+                [digitColour, backgroundColour, fontWeight, fontAngle] = ...
                     getRevealStyle(state, row, col, theme);
 
                 view.cells(row, col).FaceColor = backgroundColour;
@@ -24,9 +24,14 @@ function renderBoard(view, state, theme)
 
                 view.digits(row, col).FontWeight = fontWeight;
 
+                view.digits(row, col).FontAngle = fontAngle;
+
                 continue;
 
             end
+
+            % Restore normal typography during gameplay
+            view.digits(row, col).FontAngle = 'normal';
 
             % Determine the normal gameplay background
             backgroundColour = getCellColour( ...

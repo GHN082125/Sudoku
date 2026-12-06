@@ -65,7 +65,7 @@ function revealSolution(view, state, theme)
             end
 
             % Determine the cell appearance
-            [digitColour, backgroundColour, fontWeight] = ...
+            [digitColour, backgroundColour, fontWeight, fontAngle] = ...
                 getRevealStyle(state, row, col, theme);
 
             % Update the cell background
@@ -78,6 +78,8 @@ function revealSolution(view, state, theme)
             view.digits(row, col).Color = digitColour;
 
             view.digits(row, col).FontWeight = fontWeight;
+
+            view.digits(row, col).FontAngle = fontAngle;
 
             % Refresh the graphical interface
             drawnow;

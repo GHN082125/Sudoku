@@ -169,7 +169,7 @@ Returning to the main menu or closing the application ends the campaign.
 | Navy | Original clue |
 | Blue | Correct player entry |
 | Red | Incorrect entry or corrected mistake during solution revelation |
-| Green | Solution digit revealed in a previously empty cell |
+| Italic green | Solution digit revealed in a previously empty cell |
 | Light blue background | Related cells |
 | Darker blue background | Selected cell |
 

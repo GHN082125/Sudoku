@@ -10,7 +10,7 @@ function theme = getTheme()
 
     % Text colours
     theme.text = [25 38 63] / 255;
-    theme.secondaryText = [100 116 139] / 255;
+    theme.secondaryText = [72 90 112] / 255;
 
     % Primary controls
     theme.primary = [26 89 166] / 255;

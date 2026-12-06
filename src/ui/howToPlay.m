@@ -101,7 +101,7 @@ function instructionsPanel = howToPlay(window, menuPanel, ...
             'After your final mistake, the completed solution is revealed.'
             'Navy: Original clues.'
             'Blue: Correct digits entered by the player.'
-            'Green: Solution digits for previously empty cells.'
+            'Italic green: Solution digits for previously empty cells.'
             'Red: Corrected digits for previously incorrect entries.'
         }
 
