@@ -295,23 +295,61 @@ The same reasoning applies with rows and columns exchanged.
 
 ## 7. Difficulty classification
 
-The application classifies puzzles into four categories.
+Puzzle difficulty is determined by applying the logical solver
+and recording the deduction techniques used during the solving
+process.
 
-- Easy
-- Medium
-- Hard
-- Extreme
+Before classification, the puzzle is checked for validity and
+solution uniqueness.
 
-Difficulty is evaluated using the implemented logical solving model.
+### Classification criteria
 
-The number of initial clues alone is insufficient to determine
-the difficulty of a Sudoku puzzle.
+| Difficulty | Criterion |
+|:---|:---|
+| Easy | Solved using naked singles alone |
+| Medium | Uses hidden singles without advanced candidate eliminations |
+| Hard | Uses advanced candidate eliminations without X-Wing |
+| Extreme | Uses at least one successful X-Wing elimination |
+| Unrated | The logical solver cannot complete the puzzle |
 
-Candidate interactions, deduction techniques and the order in
-which deductions are applied can influence the solving process.
+Only puzzles classified as Easy, Medium, Hard or Extreme are
+eligible for campaign generation.
 
-The assigned difficulty therefore represents the application's
-classification model.
+### Mathematical formulation
+
+For a given Sudoku puzzle $B$, define the following quantities.
+
+- $h(B)$ is the number of hidden single placements.
+- $e(B)$ is the number of advanced candidate eliminations.
+- $x(B)$ is the number of successful X-Wing applications.
+- $s(B)$ indicates whether the logical solver completes the puzzle.
+
+The difficulty classification function is defined by
+
+$$
+D(B)=
+\begin{cases}
+\text{Unrated}, & s(B)=0,\\
+\text{Extreme}, & s(B)=1,\ x(B)>0,\\
+\text{Hard}, & s(B)=1,\ x(B)=0,\ e(B)>0,\\
+\text{Medium}, & s(B)=1,\ e(B)=0,\ h(B)>0,\\
+\text{Easy}, & s(B)=1,\ e(B)=0,\ h(B)=0.
+\end{cases}
+$$
+
+Every successful X-Wing application removes at least one candidate.
+Consequently, $x(B)>0$ implies $e(B)>0$.
+
+### Interpretation
+
+The classification depends on the deduction techniques available
+to the solver and the order in which those techniques are applied.
+
+Different logical solvers may assign different difficulty ratings
+to the same puzzle.
+
+The number of initial clues guides puzzle generation but does not
+independently determine the final difficulty category.
 
 ## 8. Hybrid puzzle generation
 

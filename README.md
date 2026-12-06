@@ -292,6 +292,23 @@ Sudoku/
 
 ## Testing
 
+### Continuous integration
+
+The project uses GitHub Actions to automatically execute the
+MATLAB test suite on pushes to the main branch and pull requests.
+
+The automated workflow runs MATLAB R2026b in a clean Linux
+environment.
+
+The test suite covers individual components and complete campaign
+gameplay sequences, including level progression, defeat, retries
+and campaign completion.
+
+The workflow configuration is available in
+[matlab.yml](.github/workflows/matlab.yml).
+
+### Running tests locally
+
 The project uses the MATLAB unit testing framework.
 
 Run the complete test suite from the project root.
