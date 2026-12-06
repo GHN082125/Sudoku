@@ -28,8 +28,6 @@ function campaign = generateCampaign(maxAttempts, useReferences)
     levelsPerDifficulty = config.levelsPerDifficulty;
     totalLevels = config.totalLevels;
 
-    levelsPerDifficulty = 5;
-
     % Define the checkpoint location
     saveFolder = fullfile(prefdir, 'SudokuDevelopment');
 
