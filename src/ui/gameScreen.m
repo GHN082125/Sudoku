@@ -370,7 +370,8 @@ function panel = gameScreen(window, menuPanel, level)
         refreshScreen();
         updateFeedback();
 
-        drawnow;
+        % Defer queued callbacks during the completion transition
+        drawnow nocallbacks;
 
         if ~isgraphics(panel)
 
