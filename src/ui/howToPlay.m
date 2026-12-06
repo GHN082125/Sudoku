@@ -37,6 +37,7 @@ function instructionsPanel = howToPlay(window, menuPanel, ...
         'Campaign'
         'Controls'
         'Mistakes'
+        'Solution Reveal'
         'Completing the Game'
     };
 
@@ -94,6 +95,14 @@ function instructionsPanel = howToPlay(window, menuPanel, ...
             'The correct solution is then revealed.'
             'Select Try Again to receive a different puzzle at the same level.'
             'The mistake counter resets at the beginning of each attempt.'
+        }
+
+        {
+            'After your final mistake, the completed solution is revealed.'
+            'Navy: Original clues.'
+            'Blue: Correct digits entered by the player.'
+            'Green: Solution digits for previously empty cells.'
+            'Red: Corrected digits for previously incorrect entries.'
         }
 
         {
