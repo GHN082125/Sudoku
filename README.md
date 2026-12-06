@@ -26,6 +26,7 @@ a progressive 20-level campaign and animated solution revelation.
 - [Performance](#performance)
 - [Project Structure](#project-structure)
 - [Testing](#testing)
+- [Known Limitations](#known-limitations)
 - [Technologies](#technologies)
 - [Author](#author)
 - [Copyright](#copyright)
@@ -394,6 +395,20 @@ summary = summariseBenchmark(measurements);
 
 plotBenchmark(measurements, summary);
 ```
+
+## Known Limitations
+
+- Campaign progress is maintained only during the current game session.
+- Running the source code requires MATLAB.
+- Difficulty classifications depend on the implemented logical solving
+  techniques and their application order.
+- Puzzle generation uses bounded attempts and may fall back to
+  transformed campaign puzzles.
+- Randomised transformations preserve the underlying mathematical
+  structure of their source puzzles.
+- Puzzle generation guarantees solution uniqueness but does not
+  guarantee the minimum possible number of clues.
+- Performance measurements depend on the execution environment.
 
 ## Technologies
 
