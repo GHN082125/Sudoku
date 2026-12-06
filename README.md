@@ -238,8 +238,28 @@ the [algorithm documentation](docs/algorithms.md).
 
 ## Performance
 
-Puzzle generation was benchmarked across all 20 campaign levels,
-with five repetitions per level and 100 measurements per implementation.
+Puzzle generation was evaluated using a reproducible benchmark
+covering all 20 campaign levels.
+
+### Experimental methodology
+
+| Parameter | Value |
+|:---|:---|
+| Campaign levels | 20 |
+| Difficulty categories | 4 |
+| Repetitions per level | 5 |
+| Measurements per implementation | 100 |
+| Total measurements | 300 |
+| Random number generator | Mersenne Twister |
+| Initial random seed | 82125 |
+
+The generator is warmed up before collecting measurements.
+
+Each implementation is evaluated using the same sequence of
+campaign levels and random seeds. Only puzzle generation is timed.
+
+The reported measurements include both fresh puzzle generation
+and fallback operations.
 
 ### Mean generation time
 
@@ -257,6 +277,27 @@ corresponding to an overall speedup of approximately **3.58×**.
 
 The vectorised implementation achieved the lowest overall mean
 generation time in the recorded benchmark.
+
+### Puzzle generation sources
+
+The following distribution was observed in the final benchmark.
+
+| Difficulty | Generated | Randomised | Campaign |
+|:---|---:|---:|---:|
+| Easy | 100% | 0% | 0% |
+| Medium | 88% | 12% | 0% |
+| Hard | 56% | 44% | 0% |
+| Extreme | 0% | 100% | 0% |
+| **Overall** | **61%** | **39%** | **0%** |
+
+Fresh puzzle generation becomes less successful at higher difficulty
+categories under the configured attempt limits.
+
+The hybrid generation strategy provides a fallback through
+Sudoku-preserving transformations of validated campaign puzzles.
+
+These percentages describe the recorded benchmark and may vary
+between generation runs.
 
 ### Benchmark results
 
