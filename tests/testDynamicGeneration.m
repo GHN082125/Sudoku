@@ -81,28 +81,40 @@ end
 
 function testFreshGeneration(testCase)
 
+    % Preserve the original random number generator state
     previousState = rng;
     cleanup = onCleanup(@() rng(previousState));
 
-    rng(82125, 'twister');
+    % Use a seed that produced a fresh puzzle in the benchmark
+    rng(622963037, 'twister');
 
     [puzzle, solution, difficulty, source] = ...
         generateLevel(1, 3);
 
-    validSources = {'Generated', 'Randomized', 'Campaign'};
+    % Verify that fresh generation was successful
+    verifyEqual(testCase, source, 'Generated');
 
-    verifyTrue(testCase, ...
-        any(strcmp(source, validSources)));
-
+    % Verify the requested difficulty
     verifyEqual(testCase, difficulty, 'Easy');
 
+    % Verify board validity
+    verifyTrue(testCase, isValidBoard(puzzle));
+
+    verifyTrue(testCase, isValidBoard(solution));
+
+    % Verify solution uniqueness
     verifyEqual(testCase, countSolutions(puzzle), 1);
 
+    % Verify difficulty classification
     verifyEqual(testCase, ...
         evaluateDifficulty(puzzle), difficulty);
 
+    % Verify the generated solution
     verifyEqual(testCase, ...
         solveSudoku(puzzle), solution);
+
+    % Reject cyclic solutions
+    verifyFalse(testCase, isCyclicBoard(solution));
 
 end
 
