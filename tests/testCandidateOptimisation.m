@@ -199,3 +199,106 @@ function testRandomisedSelectionReproducibility(testCase)
     verifyEqual(testCase, candidatesA, candidatesB);
 
 end
+
+
+function testIncrementalCandidateUpdate(testCase)
+
+    board = zeros(9, 9);
+
+    candidates = buildCandidateMatrix(board);
+
+    board(5, 5) = 7;
+
+    updated = updateCandidates(candidates, 5, 5, 7);
+
+    expected = buildCandidateMatrix(board);
+
+    verifyEqual(testCase, updated, expected);
+
+end
+
+
+function testIncrementalUpdatePreservesEliminations(testCase)
+
+    board = zeros(9, 9);
+
+    candidates = buildCandidateMatrix(board);
+
+    % Simulate previous logical eliminations
+    candidates(1, 1, 3) = false;
+    candidates(5, 2, 4) = false;
+    candidates(6, 6, 8) = false;
+
+    board(5, 5) = 7;
+
+    updated = updateCandidates(candidates, 5, 5, 7);
+
+    expected = candidates & buildCandidateMatrix(board);
+
+    verifyEqual(testCase, updated, expected);
+
+end
+
+
+function testIncrementalUpdateAllPositions(testCase)
+
+    board = zeros(9, 9);
+
+    candidates = buildCandidateMatrix(board);
+
+    for row = 1:9
+
+        for col = 1:9
+
+            digit = mod(row + col - 2, 9) + 1;
+
+            updatedBoard = board;
+            updatedBoard(row, col) = digit;
+
+            updated = updateCandidates( ...
+                candidates, row, col, digit);
+
+            expected = buildCandidateMatrix(updatedBoard);
+
+            verifyEqual(testCase, updated, expected);
+
+        end
+
+    end
+
+end
+
+
+function testIncrementalUpdateCampaign(testCase)
+
+    for level = 1:20
+
+        [board, solution] = loadPuzzle(level);
+
+        candidates = buildCandidateMatrix(board);
+
+        emptyCells = find(board == 0);
+
+        for i = 1:numel(emptyCells)
+
+            [row, col] = ind2sub([9, 9], emptyCells(i));
+
+            digit = solution(row, col);
+
+            board(row, col) = digit;
+
+            candidates = updateCandidates( ...
+                candidates, row, col, digit);
+
+            expected = buildCandidateMatrix(board);
+
+            verifyEqual(testCase, candidates, expected);
+
+        end
+
+        verifyEqual(testCase, board, solution);
+        verifyFalse(testCase, any(candidates(:)));
+
+    end
+
+end

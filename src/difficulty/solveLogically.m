@@ -59,10 +59,12 @@ function [board, solved, stats] = solveLogically(board)
         % Apply a successful placement
         if row ~= 0
 
+            % Place the logically determined digit
             board(row, col) = digit;
 
-            candidates = candidates & ...
-                buildCandidateMatrix(board);
+            % Update candidates while preserving previous eliminations
+            candidates = updateCandidates( ...
+                candidates, row, col, digit);
 
             continue;
 
