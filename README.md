@@ -23,6 +23,7 @@ a progressive 20-level campaign and animated solution revelation.
 - [Testing](#testing)
 - [Technologies](#technologies)
 - [Author](#author)
+- [Copyright](#copyright)
 
 ## Overview
 
@@ -344,3 +345,17 @@ plotBenchmark(measurements, summary);
 **Gia Huy Nguyen**
 
 [GitHub](https://github.com/GHN082125)
+
+## Copyright
+
+Copyright © 2026 Gia Huy Nguyen. All rights reserved.
+
+This project is publicly available for educational demonstration,
+technical evaluation and portfolio purposes.
+
+No permission is granted to reuse, modify, redistribute or incorporate
+the source code into other projects without prior written permission
+from the author, except as permitted by applicable law or GitHub's
+Terms of Service.
+
+You may download and run the application for personal evaluation.
