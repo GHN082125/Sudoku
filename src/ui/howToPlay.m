@@ -166,6 +166,23 @@ function instructionsPanel = howToPlay(window, menuPanel, ...
         'Visible', 'off', ...
         'Callback', @scrollContent);
 
+    % Update the content continuously while dragging
+    try
+
+        addlistener(scrollBar, ...
+            'ContinuousValueChange', @scrollContent);
+
+    catch exception
+
+        warning('Sudoku:ContinuousScrollUnavailable', ...
+            'Continuous slider updates unavailable: %s', ...
+            exception.message);
+
+    end
+
+    % Enable mouse wheel and touchpad scrolling
+    window.WindowScrollWheelFcn = @handleScrollWheel;
+
     % Create the Back button
     backButton = uicontrol( ...
         'Parent', instructionsPanel, ...
@@ -301,29 +318,101 @@ function instructionsPanel = howToPlay(window, menuPanel, ...
                 16, ...
                 viewportHeight];
 
-            scrollBar.Value = 1;
+            % Calculate the available scrolling distance
+            scrollRange = contentHeight - viewportHeight;
 
-            scrollBar.SliderStep = [ ...
-                0.05, ...
-                min(1, viewportHeight / contentHeight)];
+            % Define small and large scrolling increments
+            smallStep = min(1, 40 / scrollRange);
+
+            largeStep = min(1, ...
+                max(smallStep, viewportHeight / scrollRange));
+
+            scrollBar.SliderStep = [smallStep, largeStep];
+
+            % Preserve the current relative scroll position
+            scrollContent(scrollBar, []);
 
         else
 
             scrollBar.Visible = 'off';
 
+            scrollBar.Value = 1;
+
         end
 
     end
 
-    % Scroll through the instructions
+    % Update the content position from the scroll bar
     function scrollContent(src, ~)
 
         viewportHeight = viewport.Position(4);
+
         contentHeight = contentPanel.Position(4);
 
-        offset = max(0, contentHeight - viewportHeight);
+        % Determine the maximum scrolling distance
+        scrollRange = max(0, contentHeight - viewportHeight);
 
-        contentPanel.Position(2) = -src.Value * offset;
+        % Update the vertical content position
+        if scrollRange > 0
+
+            contentPanel.Position(2) = ...
+                -round(src.Value * scrollRange);
+
+        else
+
+            contentPanel.Position(2) = ...
+                viewportHeight - contentHeight;
+
+        end
+
+    end
+
+
+    % Handle mouse wheel and touchpad scrolling
+    function handleScrollWheel(~, event)
+
+        % Ignore scrolling outside the instructions screen
+        if ~isgraphics(instructionsPanel) || ...
+                strcmp(instructionsPanel.Visible, 'off')
+
+            return;
+
+        end
+
+        % Ignore scrolling when all content is visible
+        if strcmp(scrollBar.Visible, 'off')
+
+            return;
+
+        end
+
+        viewportHeight = viewport.Position(4);
+
+        contentHeight = contentPanel.Position(4);
+
+        scrollRange = contentHeight - viewportHeight;
+
+        if scrollRange <= 0
+
+            return;
+
+        end
+
+        % Define the scrolling distance in pixels
+        scrollSpeed = 40;
+
+        % Convert wheel movement into a normalised increment
+        increment = ...
+            event.VerticalScrollCount * scrollSpeed / scrollRange;
+
+        % Calculate the new scroll bar value
+        newValue = scrollBar.Value - increment;
+
+        % Prevent scrolling beyond the content boundaries
+        scrollBar.Value = max(0, min(1, newValue));
+
+        % Synchronise the displayed content
+        scrollContent(scrollBar, []);
 
     end
 
